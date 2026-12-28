@@ -1,2 +1,5 @@
 .wrangler
 node_modules
+bot/data
+bot/.env
+bot/node_modules

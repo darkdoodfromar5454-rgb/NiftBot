@@ -130,7 +130,7 @@ for(const k in nums)nums[k].visible=false
   case'fly':{const c=ease(u);fv=70;p=[0,3+Math.sin(c*3.14)*6,40-c*29];l=[0,4,-4];break}
   case'eyes':{const f=lead.g.rotation.y,cx=lead.g.position.x,cz=lead.g.position.z,D=(WIDE?3.5:5.4)*lead.L.s-e*.25;fv=30;p=[cx+Math.sin(f+.28)*D,hy-.05,cz+Math.cos(f+.28)*D];l=[cx,hy-.12,cz];break}
   case'fist':break
-  case'top':p=[0,17,12-e*2];l=[0,1,-2];break;default:p=[1.9-e*1.3,5.9-e*.4,(11.2-e*2.6)*d];l=[0,3.35,-.5]}
+  case'top':p=[0,inside?8.5:17,12-e*2];l=[0,1,-2];break;default:p=[1.9-e*1.3,5.9-e*.4,(11.2-e*2.6)*d];l=[0,3.35,-.5]}
  if('crowd' in fx&&['push','side'].includes(s.cam)){p[1]+=2;p[2]+=2}
  if('monster' in fx&&!s.cam.startsWith('close')){fv=62;p=[3.4-e,2.1,13.5*Math.max(1,d*.85)];l=[0,6.2,-6]}
  if(tall&&!['sky','behind','fly'].includes(s.cam)){p[2]*=1.24;p[1]+=.4;l[1]+=2.7}
