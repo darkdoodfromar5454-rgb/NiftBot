@@ -1,3 +1,8 @@
+---
+name: registry-pinned-command
+description: Reference skill from the heygen-com/hyperframes repository about pinned registry commands.
+---
+
 # Render
 
 ```sh

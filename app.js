@@ -94,7 +94,7 @@ place: ${PLACES.join(', ')}
 time: ${TIMES.join(', ')} (blood is a red sky)
 who: ${CAST.join(', ')} (1 to 3, separated by commas; hollow is the masked monster). says can also be spirit (a deep voice from the sky)
 do: ${ACTIONS.join(', ')}
-mood: neutral, happy, sad, angry, shock
+mood: neutral, happy, laughing, sad, angry, shock, surprised, scared, smug
 fx: ${FXW.join(', ')}, none. spirit, aura, hands (glowing hands) and shield need a colour and a character. Colours: ${COLORS.join(', ')}
 cam: ${CAMERAS.join(', ')}
 item: ${ITEMW.join(', ')} (a thing the person holds, wears or stands next to; only when the story has it). A colour and an owner are optional: item=sword:red@leo. Write it on every line where it should be seen.

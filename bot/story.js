@@ -33,7 +33,7 @@ place: ${PLACES.join(', ')}
 time: ${TIMES.join(', ')}
 who: ${CAST.join(', ')} (1 to 3, comma separated)
 do: ${ACTIONS.join(', ')}
-mood: neutral, happy, sad, angry, shock
+mood: neutral, happy, laughing, sad, angry, shock, surprised, scared, smug
 fx: none, calm, drop, rain, flash, door, eye, blink, slash, impact, versus, crowd
 cam: ${CAMERAS.join(', ')}
 music: ${MUSIC.join(', ')}
