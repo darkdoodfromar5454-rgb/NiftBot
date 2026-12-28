@@ -4,6 +4,7 @@ import {town,rnd,LAMP,WIN,TOWER} from './town.js'
 import * as A from './aura.js'
 import {events,rate} from './beats.js'
 import {ITEMS,build} from './items.js'
+import {duck,monster} from './creatures.js'
 const {w:W=1080,h:H=1920}=window.STAGE||{},WIDE=W>H,out=document.getElementById('c');out.width=W;out.height=H
 const g2=out.getContext('2d'),R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),gx=window.GL=R.getContext(),di=gx.getExtension('WEBGL_debug_renderer_info'),soft=/swiftshader|llvmpipe|basic render|software/i.test(gx.getParameter(di?di.UNMASKED_RENDERER_WEBGL:gx.RENDERER))
 window.soft=soft;// LIGHT 1 is for phones, 2 is for a phone that ran out of memory before
@@ -31,6 +32,9 @@ const cast={},mine={};for(const k in LOOK){cast[k]=man(LOOK[k]);S.add(cast[k].g)
 const std=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.6,...o}),mesh=(p,g,m,x,y,z)=>{const k=new T.Mesh(g,m);k.position.set(x,y,z);k.castShadow=k.receiveShadow=true;p.add(k);return k}
 const {RoundedBoxGeometry:RBG}=await import('../vendor/addons/geometries/RoundedBoxGeometry.js'),rb=(a,b,c,r=.12)=>new RBG(a,b,c,3,r)
 const dog=new T.Group();{const c=std(0xc98a4e,{roughness:.9}),d=std(0x7a4a2a,{roughness:.9}),k=std(0x17131c),w=std(0xf6e6cc,{roughness:.9});mesh(dog,rb(1,.95,1.9,.25),c,0,1.15,0);mesh(dog,rb(1.15,1.05,1,.28),c,0,2.05,1);mesh(dog,rb(.6,.45,.5,.15),w,0,1.85,1.6);mesh(dog,rb(.26,.18,.14,.06),k,0,2,1.86);for(const s of [-1,1]){mesh(dog,new T.SphereGeometry(.1,16,12),k,s*.28,2.2,1.48);mesh(dog,rb(.3,.75,.45,.1),d,s*.66,2.1,.95);mesh(dog,rb(.34,.8,.36,.1),c,s*.3,.42,.65);mesh(dog,rb(.34,.8,.36,.1),c,s*.3,.42,-.65)}mesh(dog,rb(1.05,.18,.75,.06),std(0xd83a35),0,1.6,.75);dog.tail=mesh(dog,rb(.22,.22,.9,.1),c,0,1.7,-1.2)}S.add(dog)
+const theDuck=duck();theDuck.g.scale.setScalar(.95);S.add(theDuck.g)
+// The monster keeps the moves of its place in the cast, but only the creature is drawn.
+const beast=monster();for(const o of cast.monster.g.children)o.visible=false;cast.monster.g.add(beast.g)
 const broom=new T.Group();mesh(broom,new T.CylinderGeometry(.08,.08,4,12),std(0xb07a44),0,1,0);mesh(broom,rb(.9,.35,.4,.08),std(0xd83a35),0,-1.05,0);for(let i=0;i<9;i++)mesh(broom,new T.CylinderGeometry(.06,.1,1,8),std(0xf0c45a,{roughness:.9}),-.36+i*.09,-1.65,(i%3-1)*.1).rotation.z=(i-4)*.035;S.add(broom)
 const door=new T.Group();mesh(door,rb(4.6,8.2,.5,.08),std(0xf6f4ee),0,4.1,-.2);const glow=new T.Mesh(new T.PlaneGeometry(3.7,7.4),new T.MeshBasicMaterial({color:0xffe9a8,toneMapped:false}));glow.position.set(0,3.8,.08);door.add(glow);const leaf=new T.Group();leaf.position.set(-1.85,3.8,.15);mesh(leaf,rb(3.7,7.4,.25,.05),std(0xc2332f),1.85,0,0);for(const y of [-1.8,1.6])mesh(leaf,rb(2.6,2.6,.1,.05),std(0xa82825),1.85,y,.12);mesh(leaf,new T.SphereGeometry(.2,16,12),std(0xf0b93a,{metalness:.8,roughness:.25}),3.35,-.2,.25);door.add(leaf);S.add(door)
 const rain=new T.InstancedMesh(new T.BoxGeometry(.035,1.4,.035),new T.MeshBasicMaterial({color:0xcfe6ff,transparent:true,opacity:.5}),650);rain.frustumCulled=false;S.add(rain);const mx=new T.Matrix4()
@@ -109,6 +113,8 @@ for(const k in nums)nums[k].visible=false
  if(!['close','closeside','wall','bell'].includes(s.cam))for(const f of s.fx)if(f.startsWith('number')){const [v,w]=(f.split(':')[1]||'0').split('@'),q=w?cast[w]:lead;if(!q?.g.visible)continue;const m=number(v,w||s.who[0]),z=(1+Math.max(0,.6-(t-s.t0)*2.8))*(w==='monster'?2.6:1);m.visible=true;const ls=v.length>3?.8:1;m.scale.set(3.4*z*ls,1.42*z*ls,1);m.position.set(q.g.position.x,q.L.s*5.35+(q.L.hat==='top'?1.7:.9)+(w==='monster'?.8:0)+Math.sin(t*3)*.08,q.g.position.z+.3)}
  const uo=cast[s.who[n>1?1:0]]||lead,ug=uo.g.position;ufo.g.visible='ufo' in fx;if(ufo.g.visible){const bz=ug.z-(n>1?1:4.5);ufo.g.position.set(n>1?ug.x:ug.x+2.5,10.4+Math.sin(t*2)*.18,bz);ufo.g.rotation.set(.1,0,Math.sin(t*1.6)*.04);ufo.bulbs.forEach((b,j)=>b.material.emissive.setHSL((j/12+t*.6)%1,1,.5));ufo.beam.visible=n>1;ufo.beam.material.opacity=.3+.06*Math.sin(t*12);if(!marks.length){glowL.color.set(0x58ffa0);glowL.position.set(ug.x,5,bz+2);glowL.intensity=s.time==='day'?15:60}}
  money.visible='money' in fx;if(money.visible){for(let j=0;j<90;j++){const x=(rnd(j)-.5)*18,z=(rnd(j+90)-.6)*14;mo3.position.set(x+Math.sin(t*2+j)*.5,((rnd(j+7)*15-t*(3+rnd(j)*2))%15+15)%15,Math.abs(x)<2.4&&z>-1.4?-2-rnd(j)*4:z);mo3.rotation.set(t*2+j,t*1.6+j*2,t+j);mo3.updateMatrix();money.setMatrixAt(j,mo3.matrix)}money.instanceMatrix.needsUpdate=true}
+ theDuck.g.visible='duck' in fx;if(theDuck.g.visible){const walking=s.act==='walk'||s.act==='run';theDuck.g.position.set(n>1?0:-2.4,0,2+(walking?(u-.5)*2.4:0));theDuck.g.rotation.y=.4;theDuck.move(t,walking)}
+ if(cast.monster.g.visible)beast.move(t,'monster' in fx||['raise','powerup','shock'].includes(cast.monster.act));
  dog.visible='dog' in fx;dog.position.set(n>1?0:3.2,0,1.2);dog.rotation.y=-.45;dog.tail.rotation.y=Math.sin(t*15)*.6
  broom.visible='broom' in fx;const sw=s.act==='sweep'?Math.sin(t*4):0;broom.position.set(lead.g.position.x+1.5+sw*.6,2.2,1.5);broom.rotation.set(-.2,0,-.12+sw*.2)
  door.visible='door' in fx;door.position.set(n>1?0:3.4,0,-4.5);leaf.rotation.y=-ease(Math.min(1,u*1.5))*1.7
@@ -130,12 +136,15 @@ for(const k in nums)nums[k].visible=false
   case'fly':{const c=ease(u);fv=70;p=[0,3+Math.sin(c*3.14)*6,40-c*29];l=[0,4,-4];break}
   case'eyes':{const f=lead.g.rotation.y,cx=lead.g.position.x,cz=lead.g.position.z,D=(WIDE?3.5:5.4)*lead.L.s-e*.25;fv=30;p=[cx+Math.sin(f+.28)*D,hy-.05,cz+Math.cos(f+.28)*D];l=[cx,hy-.12,cz];break}
   case'fist':break
+  case'shoulder':{const a=cast[s.who[0]],b=cast[s.who[1]]||a;const ax=a.g.position,bx=b.g.position;if(b===a){p=[ax.x-2.4,6*a.L.s,ax.z-6+e*.6];l=[ax.x+.6,4.4*a.L.s,ax.z+6]}else{const dx=bx.x-ax.x,dz=bx.z-ax.z,n2=Math.hypot(dx,dz)||1;p=[ax.x-dx/n2*3.2-1.6,6.2*a.L.s,ax.z-dz/n2*3.2+(Math.abs(dz)<1?6.5-e*.6:0)];l=[bx.x,3.8*b.L.s,bx.z]}break}
   case'top':p=[0,inside?8.5:17,12-e*2];l=[0,1,-2];break;default:p=[1.9-e*1.3,5.9-e*.4,(11.2-e*2.6)*d];l=[0,3.35,-.5]}
  if('crowd' in fx&&['push','side'].includes(s.cam)){p[1]+=2;p[2]+=2}
  if('monster' in fx&&!s.cam.startsWith('close')){fv=62;p=[3.4-e,2.1,13.5*Math.max(1,d*.85)];l=[0,6.2,-6]}
  if(tall&&!['sky','behind','fly'].includes(s.cam)){p[2]*=1.24;p[1]+=.4;l[1]+=2.7}
  if(vs&&!cl&&!['behind','fly'].includes(s.cam)){const xs=s.who.map(w=>cast[w].g.position.x),x0=Math.max(-9,Math.min(9,xs[0])),x1=Math.max(-9,Math.min(9,xs[1]-Math.sign(xs[1])*(cast[s.who[1]].move?.px||0)*2)),ms=(x0+x1)/2,sp=Math.min(12,Math.abs(x1-x0)),ds=13.5+sp*.95;fv=60;if(s.cam==='spin'){const w=s.place==='street'||s.place==='shrine'?.34:.8,a=-w+e*w*2;p=[ms*.5+Math.sin(a)*ds,2.4+e*4.5,Math.cos(a)*ds]}else p=[ms+(s.cam==='side'?3.2:-3)*(1-e*.6),s.cam==='low'||s.cam==='tilt'?1.7:5.2,ds*(s.cam==='pull'?.7+e*.35:1-e*.08)];l=[ms,tall?5:3.7,0]}
  else if(!vs&&!cl&&n===1&&lead.L.s>1.2&&!['sky','behind','fly'].includes(s.cam))p[2]*=1.3
+ // the creature is far bigger than a person, so person framing would be inside its fur
+ if(s.who.length===1&&s.who[0]==='monster'&&s.cam!=='wide'){fv=58;p=[2.5-e,5,27-e*3];l=[0,8.5,0]}
  if('giant' in fx&&!cl){fv=64;p=[1.4-e,1.7,11.5];l=[0,15+e*2,-24]}
  if('ufo' in fx&&!cl){fv=62;p=[2.6-e*1.6,2.6,16.5];l=[0,6.1,-2]}
  if('hand' in fx&&!cl){fv=66;p=[3.2-e,2.6,17.5];l=[0,5.8,-2]}

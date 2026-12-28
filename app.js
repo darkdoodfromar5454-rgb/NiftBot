@@ -87,7 +87,7 @@ $('go').onclick=async()=>{if(!$('story').value.trim())return say('Write a story 
 addEventListener('focus',()=>{if(!busy)tab()})
 async function copy(b,t){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Could not copy'}setTimeout(()=>b.textContent=o,1800)}
 $('copycap').onclick=e=>out&&copy(e.target,out.title+(out.caption?'\n\n'+out.caption:''))
-const FXW=['drop','calm','spirit:blue@leo','aura:purple@leo','versus','slash','impact','speed','crowd','kneeling','hollows','giant','eye','blink','hand','redlight','rain','flash','bell','door','monster','dog','slow','crater','ufo','money','hands:gold@leo','shield:blue@leo','portal','lightning','snow','embers','petals','confetti']
+const FXW=['duck','drop','calm','spirit:blue@leo','aura:purple@leo','versus','slash','impact','speed','crowd','kneeling','hollows','giant','eye','blink','hand','redlight','rain','flash','bell','door','monster','dog','slow','crater','ufo','money','hands:gold@leo','shield:blue@leo','portal','lightning','snow','embers','petals','confetti']
 const ITEMW=ITEM_NAMES
 const WORDS=`Only use these words:
 place: ${PLACES.join(', ')}
