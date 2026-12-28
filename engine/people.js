@@ -1,5 +1,6 @@
 // Original classic six-block characters: bodies, hair, faces and clothes are all built here.
 import * as T from 'three'
+import {stick,voxel} from './looks.js'
 import {RoundedBoxGeometry} from '../vendor/addons/geometries/RoundedBoxGeometry.js'
 const cv=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 // Phones have little memory: there every painted picture is kept smaller.
@@ -146,6 +147,8 @@ export function man(L){const g=new T.Group(),q={g,L},limbA=limb(L,true),limbL=li
  q.neck=new T.Group();q.neck.position.y=2;q.head=new T.Group();q.head.position.y=.62;q.neck.add(q.head);part(q.head,HEAD,skin(L.skin),0,0,0);q.face=new T.Mesh(FACE,face(L,'neutral','shut',0));q.face.scale.setScalar(1.006);q.head.add(q.face);q.head.add(hair(L));extras(q.head,L);q.neck.scale.setScalar(1.12);q.body.add(q.neck);gear(q,L);g.add(q.legL,q.legR,q.body)
  if(L.mask)for(const a of [q.armL,q.armR])a.scale.y=1.35
  if(L.glow)for(const s of [-1,1]){const e=new T.Mesh(new T.CircleGeometry(.13,24),new T.MeshBasicMaterial({color:0xff2436,toneMapped:false}));e.scale.set(1.3,.6,1);e.rotation.z=s*.35;e.position.set(s*.215,.02,.665);q.head.add(e)}
+ // the story can ask for another look; the monster keeps its own
+ if(L.id!=='monster')({stickman:stick,blocks:voxel})[window.LOOKSTYLE]?.(q)
  g.scale.setScalar(L.s);g.visible=false;return q}
 const EX=[['#4a78c0','plaid','short','#2a1d18'],['#e9e6df','stripe','pony','#5a3020'],['#3f8f5f','hoodie','messy','#1a1618'],['#d98a2f','plain','long','#c9964a'],['#7a4fa8','hoodie','short','#7a4326'],['#c8434a','stripe','messy','#d9b060'],['#3a3f55','suit','short','#4a4a52'],['#2f9aa0','blouse','long','#201820'],['#e0c24a','plain','pony','#2a1d18']]
 export const extra=i=>{const e=EX[i%EX.length];return man({id:'e'+i,skin:[0xf6c8a0,0xb97a50,0xe2a679,0x8a5636][i%4],eye:['#5a3a22','#3f6f9a','#3f7a4a'][i%3],hair:e[3],style:e[2],wear:e[1],top:e[0],trim:'#c8434a',legs:['#33507f','#26233a','#5a4a3a'][i%3],jeans:i%3===0,short:i%2,lash:e[2]!=='short'&&e[2]!=='messy',s:.98+rnd(i)*.12})}

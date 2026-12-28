@@ -41,7 +41,7 @@ music: ${MUSIC.join(', ')}
 Reply with the story only, in this format:
 title: ...
 voice: ${s.voice}
-music: ${s.music}
+music: ${s.music}${s.look ? `\nlook: ${s.look}` : ''}
 caption: one sentence and 3 hashtags
 ---
 [place=street time=night who=leo do=walk fx=calm cam=wide] Every night, a red door appears.`
@@ -63,7 +63,8 @@ export async function write(style, idea, channel) {
     })
     if (!r.ok) throw Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`)
     const text = (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
-    const story = text.replace(/^\s*```\w*\s*$/gm, '').trim()
+    let story = text.replace(/^\s*```\w*\s*$/gm, '').replace(/^look:.*\n/m, '').trim()
+    if (STYLES[style].look) story = `look: ${STYLES[style].look}\n${story}`
     try {
       return { story, ...check(story) }
     } catch (e) {

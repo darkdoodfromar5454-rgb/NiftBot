@@ -29,12 +29,14 @@ export const TELLERS={classic:{sid:6,speed:1.12},rant:{sid:5,speed:.88,up:1.28,g
 export const speak=async(text,who,onLoad,sid,i,teller)=>{const t=who==='narrator'&&Object.hasOwn(TELLERS,teller)?TELLERS[teller]:TELLERS.classic,a=trim((await voice({text,sid:who==='narrator'?t.sid:sid??VOICES[who]??6,speed:who==='spirit'?1.18:who==='narrator'?t.speed:1.05},onLoad,i)).a);if(who!=='narrator')return a;const b=t.up?faster(a,t.up):a;return t.gap?tight(b,t.gap):b}
 // What can be done to your own recording, so it can sound different from you.
 export const EFFECTS={none:a=>a,rant:a=>tight(faster(a,1.2),.13),high:a=>faster(a,1.32),deep:a=>faster(a,.84)}
+// One look per page: the people are built when the scene is first opened.
+export const useLook=meta=>{window.LOOKSTYLE??=meta.look||''}
 let scene;export function openScene(){if(PHONE&&!scene)dispatchEvent(new Event('scene-opens'));return scene??=import('./engine/scene.js').catch(e=>{scene=null;throw Error('The 3D scene could not start. '+e.message)})}
 // Gives every shot its start and end time. With no voices yet, times are estimated from the text.
 export function time(shots,meta,len,when){let t=.05;shots.forEach((s,i)=>{const d=s.text?len?.(i)??Math.max(.8,s.text.length/16):s.hold-.09;s.t0=i?t:0;s.t1=t+d+.09;s.caps=[];if(s.text){const ws=words(s.text),tot=ws.reduce((a,w)=>a+w.length+2,0);let c=t;s.caps=ws.map(x=>{const a=c;c+=d*(x.length+2)/tot;return {x,a,b:c}});const o=when?.(i,ws);if(o)s.caps.forEach((x,j)=>{x.a=t+d*o[j];x.b=t+d*(o[j+1]??1)});s.caps.at(-1).b=s.t1}t=s.t1})
   if(meta)shots[0].meta={series:meta.series,part:meta.part,last:meta.last};shots.at(-1).t1=t+=meta?.series?1.7:.7;return t}
 export async function previews(text,onPicture,stopped=()=>false){
-  const {meta,lines,chars}=readStory(text),shots=direct(lines,chars),len=time(shots,meta);await openScene();window.setShots(shots,chars)
+  const {meta,lines,chars}=readStory(text),shots=direct(lines,chars),len=time(shots,meta);useLook(meta);await openScene();window.setShots(shots,chars)
   for(const [i,s] of shots.entries()){if(stopped())throw new Stopped();const c=await window.frame(s.t0+(s.t1-s.t0)*.55),o=document.createElement('canvas');o.width=270;o.height=480;const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,270,480);onPicture(o,i,s,shots.length);await rest()}
   return {shots,len}}
 const ch=new MessageChannel(),q=[];ch.port1.onmessage=()=>q.shift()?.();const rest=()=>new Promise(r=>{q.push(r);ch.port2.postMessage(0)})
@@ -85,7 +87,7 @@ let weak=null;const slow=()=>{if(weak===null){const g=document.createElement('ca
 const two=async()=>{if(PHONE||(navigator.deviceMemory??4)<8||(navigator.hardwareConcurrency||2)<6)return false;for(const [c,f] of [['spiritreel-voice-2','part11.z'],['spiritreel-voice-1','model.3']])try{if(await (await caches.open(c)).match(new URL('./voice/'+f,import.meta.url).href))return true}catch{}return false}
 // on(step, fraction 0..1, note). Steps: load, voice, scene, music, picture
 export async function make(text,{on=()=>{},stopped=()=>false,own,volume,mine=[],effect='none'}={}){
-  const {meta,lines,chars}=readStory(text),shots=direct(lines,chars),can=await canMake();if(!can.ok)throw Error(whyNot())
+  const {meta,lines,chars}=readStory(text),shots=direct(lines,chars),can=await canMake();useLook(meta);if(!can.ok)throw Error(whyNot())
   const check=()=>{if(stopped())throw new Stopped()},talk=shots.filter(s=>s.text),clips=new Map(),said=new Set()
   // Lines that you recorded need no computer voice.
   talk.forEach((s,i)=>{if(mine[i]){clips.set(s,(EFFECTS[effect]||EFFECTS.none)(mine[i]));said.add(s)}});const todo=talk.filter(s=>!said.has(s))
