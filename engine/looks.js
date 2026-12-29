@@ -24,3 +24,10 @@ export function voxel(q){const L=q.L,skin=hex(L.skin),hair=hex(L.hair),eye=hex(L
  const plain=pixels(skin),top=pixels(hair),side=pixels(skin,g=>{g.fillStyle=hair;g.fillRect(0,0,8,3)})
  const front=pixels(skin,g=>{g.fillStyle=hair;g.fillRect(0,0,8,2);g.fillRect(0,2,1,1);g.fillRect(7,2,1,1);for(const x of [1,5]){g.fillStyle='#fff';g.fillRect(x,4,2,1);g.fillStyle=eye;g.fillRect(x===1?2:5,4,1,1)}g.fillStyle='#6a3028';g.fillRect(3,6,2,1)})
  box(q.head,1.3,1.3,1.3,[side,side,top,plain,front,top],0)}
+// 3D cartoon: flat bands of light and an ink line around every part (a slightly bigger copy, seen from inside).
+const RAMP=new T.DataTexture(new Uint8Array([120,190,255]),3,1,T.RedFormat);RAMP.needsUpdate=true
+const LINE=new T.MeshBasicMaterial({color:0x14101c,side:T.BackSide})
+export function cartoon(q){const parts=[];q.g.traverse(o=>{if(o.isMesh&&o!==q.face)parts.push(o)})
+ const flat=m=>new T.MeshToonMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,gradientMap:RAMP})
+ for(const k of parts){k.material=Array.isArray(k.material)?k.material.map(flat):flat(k.material);k.geometry.computeBoundingBox();const s=k.geometry.boundingBox.getSize(new T.Vector3()),o=new T.Mesh(k.geometry,LINE)
+  o.scale.set(...[s.x,s.y,s.z].map(v=>1+.09/Math.max(v,.3)));o.position.copy(k.geometry.boundingBox.getCenter(new T.Vector3())).multiply(new T.Vector3(1,1,1).sub(o.scale));k.add(o)}}

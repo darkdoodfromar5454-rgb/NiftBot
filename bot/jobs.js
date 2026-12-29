@@ -4,11 +4,14 @@ import crypto from 'node:crypto'
 import { db, save, OUT } from './store.js'
 import { write } from './story.js'
 import { render } from './render.js'
-import { upload, token } from './youtube.js'
+import * as youtube from './youtube.js'
+import * as tiktok from './tiktok.js'
 import { due, nextRun } from './schedule.js'
 import { STYLES } from './styles.js'
 
-export const tools = { write, render, upload }
+export const platforms = { youtube, tiktok }
+export const connected = c => !!platforms[c.platform].token(c)
+export const tools = { write, render, upload: (c, ...x) => platforms[c.platform].upload(c, ...x) }
 export let notify = async () => {}
 export const onNotify = f => (notify = f)
 export const job = id => db.jobs.find(j => j.id === id)
@@ -55,7 +58,7 @@ async function one(j) {
     save()
     const c = channel(j.channels[0])
     // a retry keeps the story it already has
-    if (!j.story) Object.assign(j, await tools.write(j.style, j.idea, c))
+    if (!j.story) Object.assign(j, await tools.write(j.style, j.idea, c, { research: j.auto }))
     alive()
     j.status = 'rendering'
     save()
@@ -63,6 +66,7 @@ async function one(j) {
     const r = await tools.render(j.story, j.file, { signal: stop.signal, onProgress: p => (j.progress = p) })
     alive()
     j.seconds = r.seconds
+    j.thumb = r.thumb
     const ask = j.channels.some(id => channel(id)?.approval !== false)
     j.status = ask ? 'approval' : 'publishing'
     save()
@@ -90,7 +94,7 @@ export async function publish(j) {
     const c = channel(id)
     if (!c || j.results[id]?.ok) continue
     try {
-      const url = token(c) ? await tools.upload(c, j.file, { title: j.title, caption: j.meta?.caption?.replaceAll('\\n', '\n') }) : null
+      const url = connected(c) ? await tools.upload(c, j.file, { title: j.title, caption: j.meta?.caption?.replaceAll('\\n', '\n') }) : null
       j.results[id] = { ok: true, text: url || 'ready to post by hand' }
     } catch (e) {
       // no automatic second try: an upload that half worked could be posted twice

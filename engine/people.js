@@ -1,6 +1,6 @@
 // Original classic six-block characters: bodies, hair, faces and clothes are all built here.
 import * as T from 'three'
-import {stick,voxel} from './looks.js'
+import {stick,voxel,cartoon} from './looks.js'
 import {RoundedBoxGeometry} from '../vendor/addons/geometries/RoundedBoxGeometry.js'
 const cv=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 // Phones have little memory: there every painted picture is kept smaller.
@@ -140,7 +140,7 @@ function gear(q,L){const b=q.body,ac=L.accent||'#d8343a',cl=c=>{const k=cv(256),
  if(L.backpack){part(b,RB(1.55,1.65,.75,.2),std(ac,{roughness:.8}),0,1.0,-.88);part(b,RB(1.1,.7,.3,.12),std(mix(ac,'#000000',.25),{roughness:.8}),0,.68,-1.3);for(const s of [-1,1])part(b,RB(.2,1.5,.07,.03),std(mix(ac,'#000000',.25)),s*.68,1.22,.52)}
  if(L.scarf){const m=std(ac,{roughness:.9}),k=part(b,new T.TorusGeometry(.72,.24,14,34),m,0,2.02,0);k.rotation.x=Math.PI/2;k.scale.y=.86;const e=part(b,RB(.42,1.25,.14,.05),m,.42,1.4,.62);e.rotation.z=.1;for(let i=0;i<4;i++)part(b,RB(.07,.18,.08,.02),std(mix(ac,'#ffffff',.5)),.31+i*.09+.05,.72,.63)}}
 // Gives the memory of a character back.
-export function toss(q){const id=q.L.id+',';for(const k in faces)if(k.startsWith(id)){faces[k].map?.dispose();faces[k].dispose();delete faces[k]}q.g.traverse(o=>{if(!o.isMesh||o.geometry===HEAD||o.geometry===FACE)return;if(!Object.values(rb).includes(o.geometry))o.geometry.dispose();for(const m of [o.material].flat())if(m.map&&m.map!==L0.knit){m.map.dispose();m.dispose()}});q.g.removeFromParent()}
+export function toss(q){const id=q.L.id+',';for(const k in faces)if(k.startsWith(id)){faces[k].map?.dispose();faces[k].dispose();delete faces[k]}q.g.traverse(o=>{if(!o.isMesh||o.material.side===T.BackSide||o.geometry===HEAD||o.geometry===FACE)return;if(!Object.values(rb).includes(o.geometry))o.geometry.dispose();for(const m of [o.material].flat())if(m.map&&m.map!==L0.knit){m.map.dispose();m.dispose()}});q.g.removeFromParent()}
 const L0={}
 export function man(L){const g=new T.Group(),q={g,L},limbA=limb(L,true),limbL=limb(L,false);q.legL=new T.Group();q.legR=new T.Group();q.legL.position.set(-.5,2,0);q.legR.position.set(.5,2,0);for(const l of [q.legL,q.legR])part(l,RB(.98,2,.98),limbL,0,-1,0)
  q.body=new T.Group();q.body.position.y=2;part(q.body,RB(2,2,1),torso(L),0,1,0);q.armL=new T.Group();q.armR=new T.Group();q.armL.position.set(-1.5,1.75,0);q.armR.position.set(1.5,1.75,0);for(const a of [q.armL,q.armR])part(a,RB(.98,2,.98),limbA,0,-.75,0);q.body.add(q.armL,q.armR)
@@ -148,7 +148,7 @@ export function man(L){const g=new T.Group(),q={g,L},limbA=limb(L,true),limbL=li
  if(L.mask)for(const a of [q.armL,q.armR])a.scale.y=1.35
  if(L.glow)for(const s of [-1,1]){const e=new T.Mesh(new T.CircleGeometry(.13,24),new T.MeshBasicMaterial({color:0xff2436,toneMapped:false}));e.scale.set(1.3,.6,1);e.rotation.z=s*.35;e.position.set(s*.215,.02,.665);q.head.add(e)}
  // the story can ask for another look; the monster keeps its own
- if(L.id!=='monster')({stickman:stick,blocks:voxel})[window.LOOKSTYLE]?.(q)
+ if(L.id!=='monster')({stickman:stick,blocks:voxel,cartoon})[window.LOOKSTYLE]?.(q)
  g.scale.setScalar(L.s);g.visible=false;return q}
 const EX=[['#4a78c0','plaid','short','#2a1d18'],['#e9e6df','stripe','pony','#5a3020'],['#3f8f5f','hoodie','messy','#1a1618'],['#d98a2f','plain','long','#c9964a'],['#7a4fa8','hoodie','short','#7a4326'],['#c8434a','stripe','messy','#d9b060'],['#3a3f55','suit','short','#4a4a52'],['#2f9aa0','blouse','long','#201820'],['#e0c24a','plain','pony','#2a1d18']]
 export const extra=i=>{const e=EX[i%EX.length];return man({id:'e'+i,skin:[0xf6c8a0,0xb97a50,0xe2a679,0x8a5636][i%4],eye:['#5a3a22','#3f6f9a','#3f7a4a'][i%3],hair:e[3],style:e[2],wear:e[1],top:e[0],trim:'#c8434a',legs:['#33507f','#26233a','#5a4a3a'][i%3],jeans:i%3===0,short:i%2,lash:e[2]!=='short'&&e[2]!=='messy',s:.98+rnd(i)*.12})}

@@ -4,7 +4,6 @@ import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, Contai
 import { db, save } from './store.js'
 import * as Q from './jobs.js'
 import { STYLES } from './styles.js'
-import { token } from './youtube.js'
 import { preview } from './render.js'
 import { TZ } from './schedule.js'
 
@@ -33,7 +32,7 @@ const stamp = ms => `<t:${Math.floor(ms / 1000)}:R>`
 const styleOptions = chosen => Object.entries(STYLES).map(([value, s]) => ({ label: s.name, value, default: chosen.includes(value) }))
 
 export function panel() {
-  const connected = db.channels.map(c => `• ${clean(c.name)} (${platform(c)}${token(c) ? '' : ', post by hand'})`)
+  const connected = db.channels.map(c => `• ${clean(c.name)} (${platform(c)}${Q.connected(c) ? '' : ', post by hand'})`)
   const waiting = db.jobs.filter(j => j.status === 'approval')
   const next = db.channels.filter(c => c.mode === 'auto').map(c => `• ${clean(c.name)} ${c.next > Date.now() ? stamp(c.next) : 'at the next open hour'}`)
   return screen([
@@ -53,7 +52,7 @@ function channels() {
 
 function settings(c) {
   return screen([
-    `## ${clean(c.name)}\n${platform(c)}, slot ${c.slot}: ${token(c) ? 'connected' : 'not connected, videos are posted by hand'}\n${c.seconds} s, ${c.perDay} a day, ${c.window[0]}:00 to ${c.window[1]}:00 (${TZ})\nAudience: ${clean(c.audience) || 'general'}`,
+    `## ${clean(c.name)}\n${platform(c)}, slot ${c.slot}: ${Q.connected(c) ? 'connected' : 'not connected, videos are posted by hand'}\n${c.seconds} s, ${c.perDay} a day, ${c.window[0]}:00 to ${c.window[1]}:00 (${TZ})\nAudience: ${clean(c.audience) || 'general'}`,
     select(`styles:${c.id}`, 'Styles for automatic videos', styleOptions(c.styles), 8),
     row(button(`mode:${c.id}`, `Mode: ${c.mode}`), button(`approval:${c.id}`, `Approval: ${c.approval ? 'on' : 'off'}`), button(`edit:${c.id}`, 'Edit details')),
     row(button(`remove:${c.id}`, 'Remove', ButtonStyle.Danger), button('channels', 'Back')),
@@ -92,9 +91,14 @@ export async function result(j) {
   if (j.status === 'failed' && !j.seconds) return screen([`${head}\nFailed: ${clean(j.error)}`])
   const name = `${j.id}.mp4`
   const parts = [head, new MediaGalleryBuilder().addItems({ media: { url: `attachment://${name}` } })]
+  const files = [new AttachmentBuilder(await preview(j.file, j.seconds), { name })]
+  if (j.thumb) {
+    parts[1].addItems({ media: { url: `attachment://${j.id}.jpg` } })
+    files.push(new AttachmentBuilder(j.thumb, { name: `${j.id}.jpg` }))
+  }
   if (j.results) parts.push(Object.entries(j.results).map(([id, r]) => `${names([id])}: ${r.ok ? r.text : 'failed, ' + clean(r.text)}`).join('\n'))
   if (j.status === 'approval') parts.push(row(button(`ok:${j.id}`, 'Approve', ButtonStyle.Success), button(`no:${j.id}`, 'Reject', ButtonStyle.Danger), button(`again:${j.id}`, 'Make another')))
-  return { ...screen(parts), files: [new AttachmentBuilder(await preview(j.file, j.seconds), { name })] }
+  return { ...screen(parts), files }
 }
 
 const input = (id, label, value, long = false, required = false) => {

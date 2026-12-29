@@ -7,10 +7,14 @@ Commands: `/panel`, `/create`, `/help`. The bot's name is whatever you call the 
 - Roblox-style videos, 1080x1920 H.264 + AAC, offline voices (English), in 8 story styles (`styles.js`)
 - Writing with Gemini, or paste a finished story (no key needed)
 - Up to 10 YouTube and 10 TikTok channels, manual or automatic, approve or reject in Discord
-- YouTube upload; TikTok videos are handed to you to post
+- YouTube upload; TikTok draft upload to the account's inbox (or post by hand without keys)
+- Trend research for automatic channels (Gemini web search), a thumbnail for each video
+- Stickman, block-world and 3D cartoon looks; a duck and a furry monster (`fx=duck`, `fx=monster`)
 
 ## Not built
-2D cartoon, stickman and Minecraft styles; trend research; TikTok direct posting; thumbnails; word-by-word captions.
+The 2D cartoon backend (cartoon-short-kit needs hand-written scene code for every video); TikTok direct public posting
+(needs TikTok's app audit); AI image and video models (need a graphics card); multiple voice providers and languages;
+PostgreSQL, Redis and TypeScript (one process and a JSON file do this job).
 
 ## Run it
 It needs a machine that **stays on** (a bot keeps a connection open), about 4 GB of memory, and Node 22.
@@ -24,6 +28,10 @@ It needs a machine that **stays on** (a bot keeps a connection open), about 4 GB
 Without Docker: install ffmpeg, then `cd bot && npm install && npx playwright install --with-deps chromium && npm start`.
 
 Test: `npm test`, or `npm test -- render` to make a real video.
+
+## TikTok
+Make an app at developers.tiktok.com with the Content Posting API and Login Kit, get `video.upload` approved,
+authorise each account once and save its refresh token as `TT_REFRESH_TOKEN_<slot>`.
 
 ## YouTube
 1. In Google Cloud, enable "YouTube Data API v3" and make an OAuth client of type "Desktop app".

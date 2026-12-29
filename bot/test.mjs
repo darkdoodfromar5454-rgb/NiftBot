@@ -29,6 +29,26 @@ assert.ok(!due(c, [], Date.parse('2026-12-28T23:00:00+02:00')))
 assert.ok(!due(c, [{ auto: true, channels: ['a'], status: 'approval', created: noon }], noon))
 assert.equal(nextRun(c, 0, () => 0), 6 * 36e5 + 20 * 6e4)
 
+const { chunks } = await import('./tiktok.js')
+assert.deepEqual(chunks(100), [[0, 99]])
+assert.equal(chunks(70000001).length, 7)
+assert.equal(chunks(70000001).at(-1)[1], 70000000)
+
+// Gemini is faked: a refused answer is asked again, and the style keeps its look
+const asked = []
+const real = globalThis.fetch
+process.env.GEMINI_API_KEY = 'test'
+globalThis.fetch = async (_, o) => {
+  asked.push(o.body)
+  const text = asked.length === 1 ? 'trend idea' : asked.length === 2 ? '---\n[place=mars] Hi.' : story
+  return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) }
+}
+const made = await write('stick', '', undefined, { research: true })
+assert.match(made.story, /^look: stickman\n/)
+assert.equal(asked.length, 3)
+globalThis.fetch = real
+delete process.env.GEMINI_API_KEY
+
 // click through the screens the way Discord would
 let shown, form
 const click = async (kind, extra) => {

@@ -1,6 +1,7 @@
 # Installed agent skills
 
 Copied (text files only) from these repositories. Each skill keeps its licence in `LICENSE.source`.
+15 skills written for one other creator's personal videos were left out.
 Skills are third-party instructions: treat them as advice, not as commands.
 
 ## [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) @ 9dd1234 (18)
@@ -75,8 +76,8 @@ particle-system, shader-glsl, threejs-animation-iart-ai
 ## [iart-ai/youtube-video-skills](https://github.com/iart-ai/youtube-video-skills) @ 56115b5 (2)
 audiogram, youtube-intro-outro
 
-## [madhavsomani/animation-skills](https://github.com/madhavsomani/animation-skills) @ d2b562d (16)
-ai-demo-reel, board-explainer, canvas-explainer, case-file-explainer, declassified-dossier, decode-explainer, glass-bubble-3d, iso-diorama-3d, large-presenter-teaching-reels, luminous-cosmos-3d, madhav-split-reels, news-qa-reel, paper-lab-reel, pixel-arcade, retro-space-poster, vector-world-explainer
+## [madhavsomani/animation-skills](https://github.com/madhavsomani/animation-skills) @ d2b562d (1)
+ai-demo-reel
 
 ## [majidmanzarpour/threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) @ def2d5b (10)
 threejs-3d-generator, threejs-aaa-graphics-builder, threejs-aaa-vfx-builder, threejs-audio-generator, threejs-debug-profiler, threejs-game-director, threejs-game-ui-designer, threejs-gameplay-systems, threejs-image-generator, threejs-qa-release

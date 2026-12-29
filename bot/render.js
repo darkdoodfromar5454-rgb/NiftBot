@@ -32,7 +32,10 @@ export async function render(story, file, { signal, onProgress = () => {} } = {}
     fs.writeFileSync(raw, Buffer.from(data, 'base64'))
     // every platform takes H.264 + AAC, whatever this browser was able to encode
     await run('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', file], { ...BIG, signal })
-    return await inspect(file)
+    const info = await inspect(file)
+    info.thumb = file.replace(/\.mp4$/, '.jpg')
+    await run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.min(1, info.seconds / 2)), '-i', file, '-frames:v', '1', '-q:v', '3', info.thumb])
+    return info
   } finally {
     signal?.removeEventListener('abort', stop)
     fs.rmSync(raw, { force: true })

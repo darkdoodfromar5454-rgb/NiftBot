@@ -47,23 +47,33 @@ caption: one sentence and 3 hashtags
 [place=street time=night who=leo do=walk fx=calm cam=wide] Every night, a red door appears.`
 }
 
-export async function write(style, idea, channel) {
+async function gemini(key, text, extra = {}) {
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest'
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ contents: [{ parts: [{ text }] }], ...extra }),
+    signal: AbortSignal.timeout(90000),
+  })
+  if (!r.ok) throw Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`)
+  return (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
+}
+
+// What people are watching now, turned into one new idea. Web search may not be on every key, so it is optional.
+export const trend = (key, style, channel) =>
+  gemini(key, `Search for what is popular right now in short videos like "${STYLES[style].name}" for this audience: ${channel?.audience || 'teenagers'}. Think about why it works. Then reply with ONE original story idea in two sentences. Do not copy any existing video, script or character.`, { tools: [{ google_search: {} }] })
+
+export async function write(style, idea, channel, { research = false } = {}) {
   // An idea that already is a story is used as it is, so no AI key is needed.
   if (/^---\s*$/m.test(idea || '')) return { story: idea, ...check(idea) }
   const key = process.env.GEMINI_API_KEY
   if (!key) throw Error('Set GEMINI_API_KEY, or paste a finished story with a --- line.')
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest'
+  if (research && !idea) idea = await trend(key, style, channel).catch(e => (console.warn('No trend research:', e.message), ''))
   let problem = ''
   for (let tries = 0; tries < 3; tries++) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt(style, idea, channel) + (problem && `\n\nYour last answer was rejected: ${problem}. Fix it.`) }] }] }),
-      signal: AbortSignal.timeout(90000),
-    })
-    if (!r.ok) throw Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`)
-    const text = (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
+    const text = await gemini(key, prompt(style, idea, channel) + (problem && `\n\nYour last answer was rejected: ${problem}. Fix it.`))
     let story = text.replace(/^\s*```\w*\s*$/gm, '').replace(/^look:.*\n/m, '').trim()
+    // the style decides the look, whatever the model wrote back
     if (STYLES[style].look) story = `look: ${STYLES[style].look}\n${story}`
     try {
       return { story, ...check(story) }
