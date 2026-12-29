@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-'))
 process.env.OWNER_IDS = '1'
 const { check, write, prompt } = await import('./story.js')
@@ -40,7 +41,7 @@ const real = globalThis.fetch
 process.env.GEMINI_API_KEY = 'test'
 globalThis.fetch = async (_, o) => {
   asked.push(o.body)
-  const text = asked.length === 1 ? 'trend idea' : asked.length === 2 ? '---\n[place=mars] Hi.' : story
+  const text = asked.length === 1 ? 'trend idea' : asked.length === 2 ? '---\n[cam=upside] Hi.' : story
   return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) }
 }
 const made = await write('stick', '', undefined, { research: true })
@@ -88,6 +89,27 @@ await click('modal', { customId: `edit:${id}`, ...fields({ name: 'Main', seconds
 assert.deepEqual([db.channels[0].seconds, db.channels[0].window], [90, [10, 20]])
 for (const customId of ['channels', 'create', 'jobs', 'pause', 'pause', 'panel']) await click('button', { customId })
 
+// every style family fits one Discord menu, and a channel keeps styles from several families
+const families = Object.values(STYLES).reduce((a, s) => ({ ...a, [s.group]: (a[s.group] || 0) + 1 }), {})
+assert.ok(Object.values(families).every(n => n <= 25) && Object.keys(families).length <= 25)
+await click('select', { customId: `sgroup:${id}`, values: ['Stickman'] })
+await click('select', { customId: `styles:${id}`, values: ['stick', 'stickwar'] })
+assert.deepEqual(db.channels[0].styles, ['anything3d', 'stick', 'stickwar'])
+await click('select', { customId: 'dgroup', values: ['Knowledge'] })
+for (const k of ['captions', 'privacy', 'quality']) await click('button', { customId: `cycle:${id}:${k}` })
+assert.deepEqual([db.channels[0].captions, db.channels[0].privacy, db.channels[0].quality], ['karaoke', 'unlisted', 'high'])
+await click('button', { customId: `more:${id}` })
+await click('modal', { customId: `more:${id}`, ...fields({ language: 'Arabic', narrator: 'kore', hour: '18' }) })
+assert.deepEqual([db.channels[0].language, db.channels[0].narrator, db.channels[0].publishHour], ['Arabic', 'Kore', 18])
+assert.match(await click('modal', { customId: `more:${id}`, ...fields({ narrator: 'nobody' }) }), /Unknown narrator/)
+const { nextAt, local } = await import('./schedule.js')
+assert.ok(Date.parse(nextAt(18, noon)) > noon && local(Date.parse(nextAt(18, noon))).hour === 18)
+const tts = await import('./tts.js')
+assert.ok(tts.wanted({ language: 'French' }) && !tts.wanted({ language: 'English' }) && !tts.wanted(undefined))
+assert.equal(tts.cast(['narrator', 'leo', 'girl'], 'Kore').narrator, 'Kore')
+
+assert.equal(check('---\n[place=room who=leo] مرحبا يا صديقي.').title, 'مرحبا يا صديقي.')
+
 // a job goes through the queue, waits for approval, then publishes once
 const posted = []
 Q.tools.render = async (_, file) => { fs.writeFileSync(file, 'x'); return { seconds: 3 } }
@@ -109,6 +131,12 @@ if (process.argv.includes('render')) {
   console.log(await render(story, out), out)
   console.log(await render(`look: flat\n${story}`, out.replace(/\.mp4$/, '-2d.mp4')))
   for (const look of ['look: flat\n', '']) console.log(await render(`${look}${invent}\n=== art\n${JSON.stringify(art)}`, out.replace(/\.mp4$/, '-new.mp4')))
+  // Gemini voices, faked with a tone, with Arabic words and each caption preset
+  const tone = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=1', '-f', 'wav', 'pipe:1']).toString('base64')
+  process.env.GEMINI_API_KEY = 'test'
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { data: tone } }] } }] }) })
+  for (const captions of ['box', 'none'])
+    console.log(await render('title: A\nmusic: none\n---\n[place=room who=leo cam=close] مرحبا يا صديقي العزيز', out.replace(/\.mp4$/, `-${captions}.mp4`), { channel: { language: 'Arabic', captions } }))
 }
 console.log('all checks passed')
 process.exit(0)

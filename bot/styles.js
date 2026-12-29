@@ -1,25 +1,144 @@
-// A style is a writing brief plus the sound that goes with it. Add one here and it appears in Discord.
-export const STYLES = {
-  anything3d: { name: 'Anything, 3D (AI designs it)', invent: true, voice: 'classic', music: 'dark', brief: 'Follow the topic wherever it goes, in any genre. Invent the characters, places and moves it needs.' },
-  anything: { name: 'Anything, 2D cartoon (AI draws it)', invent: true, look: 'flat', voice: 'girl', music: 'happy', brief: 'Follow the topic wherever it goes, in any genre. Invent the characters, places and moves it needs.' },
-  town: { name: 'In This Town', voice: 'rant', music: 'dark', brief: 'Open with "In this town," followed by one strange rule everybody obeys. The narrator is the one person the rule does not work on. Reveal what the rule hides.' },
-  forget: { name: 'You forget everything when...', voice: 'rant', music: 'dark', brief: 'Open with "In this town, you forget everything when you turn..." or a fresh variation. The hero prepared a clue to remember. End with the clue paying off.' },
-  horror: { name: 'Horror', voice: 'deep', music: 'dark', brief: 'Quiet dread that grows. One rule, one broken rule, one last line that makes the first line worse. No gore.' },
-  mystery: { name: 'Mystery', voice: 'classic', music: 'dark', brief: 'A small impossible detail, two clues, a fair twist the viewer could have guessed.' },
-  family: { name: 'Family drama', voice: 'girl', music: 'happy', brief: 'An unfair moment at home, the hero is underestimated, a warm or sharp payoff.' },
-  school: { name: 'School story', voice: 'girl', music: 'happy', brief: 'A school day where one odd thing happens to the hero in front of everyone.' },
-  powers: { name: 'Superpowers', voice: 'classic', music: 'dark', brief: 'The hero is mocked for having the weakest power, then it turns out to be the strongest. Include one fight using fx=versus.' },
-  stick: { name: 'Stickman story', look: 'stickman', voice: 'classic', music: 'funny', brief: 'A stick figure faces one problem that grows. Physical action on every line, a clear punchline.' },
-  stickfight: { name: 'Stickman versus', look: 'stickman', voice: 'classic', music: 'dark', brief: 'Two fighters with opposite powers. Use fx=versus and paired fight moves. Leave the winner a surprise.' },
-  blocksurvive: { name: 'Block world survival', look: 'blocks', voice: 'deep', music: 'dark', brief: 'First night survival in a world of blocks. Original story; never name a real game or its characters.' },
-  blockfunny: { name: 'Block world noob vs pro', look: 'blocks', voice: 'rant', music: 'funny', brief: 'A beginner and an expert try the same task; the beginner wins by accident. Never name a real game.' },
-  history: { name: 'History story', voice: 'deep', music: 'dark', brief: 'One true, well documented event told as a tiny story. Only state facts you are sure of; no invented quotes.' },
-  science: { name: 'Science explainer', voice: 'classic', music: 'happy', brief: 'One surprising true fact, why it happens in plain words, and a closing image. Only well established science.' },
-  whatif: { name: 'What if', voice: 'classic', music: 'dark', brief: 'One impossible change to the world and three escalating consequences.' },
-  confession: { name: 'Fictional confession', voice: 'girl', music: 'dark', brief: 'A first person fictional confession with a moral knot. Never claim it really happened.' },
-  troll: { name: 'NPC trolling', voice: 'rant', music: 'funny', brief: 'Someone who only repeats game-like lines drives another person up the wall, then the tables turn.' },
-  toon: { name: 'Cartoon story', look: 'cartoon', voice: 'girl', music: 'happy', brief: 'A warm or surreal cartoon skit with a big visual surprise in the middle and a gentle twist at the end.' },
-  flat: { name: '2D cartoon skit', look: 'flat', voice: 'girl', music: 'happy', brief: 'A short comedy between two or three characters. Mostly spoken lines, big reactions, a clear punchline.' },
-  flatfacts: { name: '2D cartoon explainer', look: 'flat', voice: 'classic', music: 'happy', brief: 'One true, well established fact acted out as a small cartoon scene. Only state facts you are sure of.' },
-  funny: { name: 'Funny skit', voice: 'rant', music: 'funny', brief: 'An absurd first line, it escalates twice, the last line loops back to the first.' },
+// A style is a writing brief plus the look and sound that go with it. Add a line here and it appears in Discord.
+// Every style may invent new characters, places and moves for each video.
+export const STYLES = {}
+const group = (name, base, list) => {
+  for (const [key, title, brief, extra] of list) STYLES[key] = { group: name, name: title, invent: true, voice: 'classic', music: 'dark', ...base, brief, ...extra }
 }
+
+group('Anything', {}, [
+  ['anything3d', '3D, any topic', 'Follow the topic wherever it goes, in any genre.'],
+  ['anything', '2D cartoon, any topic', 'Follow the topic wherever it goes, in any genre.', { look: 'flat', voice: 'girl', music: 'happy' }],
+])
+
+group('Roblox 3D', {}, [
+  ['town', 'In This Town', 'Open with "In this town," followed by one strange rule everybody obeys. The narrator discovers why the rule exists.', { voice: 'rant' }],
+  ['childhood', 'Childhood story', 'A first person memory from childhood that turns out to mean something else.', { voice: 'girl', music: 'happy' }],
+  ['forget', 'You forget everything when...', 'Open with "In this town, you forget everything when you turn..." and an age. Follow one character who remembers.', { voice: 'rant' }],
+  ['pov', 'POV story', 'Start with "POV:" and put the viewer inside one tense or funny situation.'],
+  ['school', 'School story', 'A school day where one odd thing happens to the hero in front of everyone.', { voice: 'girl', music: 'happy' }],
+  ['family', 'Family drama', 'An unfair moment at home, the hero is underestimated, a warm or sharp payoff.', { voice: 'girl', music: 'happy' }],
+  ['horror', 'Horror', 'Quiet dread that grows. One rule, one broken rule, one last line that makes the first line worse.', { voice: 'deep' }],
+  ['mystery', 'Mystery', 'A small impossible detail, two clues, a fair twist the viewer could have guessed.'],
+  ['betrayal', 'Betrayal', 'A trusted friend hides something. Plant one clue early, then reveal it.', { voice: 'rant' }],
+  ['powers', 'Superpowers', 'The hero is mocked for a weak power that turns out to be the strongest.'],
+  ['apocalypse', 'Apocalypse', 'The world changes in one day. One character has one choice to make.', { voice: 'deep' }],
+  ['alternate', 'Alternate reality', 'Everything is normal except one rule of the world. Show the consequences.'],
+  ['roleplay', 'Funny roleplay', 'Players act out an everyday job and it goes wrong fast.', { voice: 'rant', music: 'funny' }],
+  ['gametips', 'Game tutorial', 'Teach one general, true game skill as a short acted example. Never invent game features.', { music: 'happy' }],
+  ['myth', 'Game myth', 'An original urban legend inside a block game, clearly told as a story.', { voice: 'deep' }],
+  ['secret', 'Hidden secret', 'A player finds a secret room in an original game world, clearly fiction.'],
+  ['challenge', 'Challenge', 'One rule, rising difficulty, a surprising winner.', { voice: 'rant', music: 'funny' }],
+  ['emotional', 'Emotional story', 'A small act of kindness that pays off much later. Gentle and unhurried.'],
+  ['series', 'Cinematic mini-series', 'One episode of an ongoing story that ends on a cliffhanger. Add series: and part: lines.'],
+])
+
+group('Stickman', { look: 'stickman' }, [
+  ['stick', 'Stickman story', 'A simple story with clear physical action in every line.'],
+  ['sticksurvive', 'Stickman survival', 'Stranded with three items. Every line is a decision with a cost.'],
+  ['stickhorror', 'Stickman horror', 'Something copies every move the stickman makes, a little late.', { voice: 'deep' }],
+  ['stickhistory', 'Stickman history', 'One true, well established historical event acted out.'],
+  ['stickcomedy', 'Stickman comedy', 'Physical comedy: a simple task fails in bigger and bigger ways.', { voice: 'rant', music: 'funny' }],
+  ['stickpsych', 'Stickman psychology', 'One well established idea from psychology shown as a tiny scene. No diagnoses.'],
+  ['stickhero', 'Stickman superhero', 'An unlikely hero saves the day in an unexpected way.', { music: 'happy' }],
+  ['stickwar', 'Stickman battle simulation', 'Two fictional armies with different tactics. Cartoon action, no gore.'],
+  ['stickevolve', 'Stickman evolution', 'The same stickman levels up through stages, each with one new ability.', { music: 'happy' }],
+  ['sticklearn', 'Stickman explains', 'One true idea taught with one example.', { music: 'happy' }],
+  ['stickfight', 'Stickman versus', 'Two fighters with opposite powers. Keep the viewer guessing who wins. No gore.'],
+  ['stickaction', 'Stickman action film', 'A chase with cinematic camera changes and one clever escape.'],
+])
+
+group('Minecraft', { look: 'blocks' }, [
+  ['blockstory', 'Block world film', 'A cinematic story in a world made of blocks, with original characters.'],
+  ['villagers', 'Villager story', 'Village folk with big opinions deal with one strange visitor.', { voice: 'rant', music: 'funny' }],
+  ['blockhorror', 'Block world horror', 'Something builds at night while the builder sleeps.', { voice: 'deep' }],
+  ['blockciv', 'Civilization evolution', 'A village grows through ages. One choice in each age.'],
+  ['blocksurvive', 'Block world survival', 'Survival in a world made of blocks: night is coming and supplies are low.', { voice: 'deep' }],
+  ['blocklore', 'World lore', 'An old legend of a block world, told with one ruin as proof.', { voice: 'deep' }],
+  ['blockskit', 'Block world skit', 'Two neighbours, one tiny argument, a huge overreaction.', { voice: 'rant', music: 'funny' }],
+  ['blockfunny', 'Noob vs pro', 'A beginner and an expert build the same thing. The beginner wins in an unexpected way.', { voice: 'rant', music: 'funny' }],
+  ['blockchallenge', 'Block world challenge', 'Survive with one absurd restriction.', { voice: 'rant', music: 'funny' }],
+  ['blockalt', 'Block world what-if', 'One rule of the block world is flipped. Show what breaks.'],
+])
+
+group('Cartoon', { look: 'flat', voice: 'girl', music: 'happy' }, [
+  ['flat', '2D cartoon skit', 'A short comedy between two or three characters. Mostly spoken lines, a clear punchline.'],
+  ['toon', '3D cartoon story', 'A bright, warm story with big feelings and a clear ending.', { look: 'cartoon' }],
+  ['toonfun', 'Animated comedy', 'One bad idea, followed to its funniest end.'],
+  ['toonfeel', 'Emotional cartoon', 'A quiet story about missing someone, ending with hope.', { music: 'dark' }],
+  ['toonfamily', 'Cartoon family story', 'A family tries something ordinary and learns something.'],
+  ['toonseries', 'Cartoon mini-series', 'One episode with recurring characters and a cliffhanger. Add series: and part: lines.'],
+  ['skit', 'Character skit', 'Two very different characters stuck with one job.'],
+  ['surreal', 'Surreal comedy', 'Dream logic treated as completely normal.'],
+  ['memes', 'Animated meme', 'An original relatable situation: setup in one line, reaction, twist.', { voice: 'rant', music: 'funny' }],
+])
+
+group('Knowledge', { music: 'happy' }, [
+  ['science', 'Science', 'One surprising, well established fact about science, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['history', 'History', 'One surprising, well established fact about history, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['geography', 'Geography', 'One surprising, well established fact about geography, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['psychology', 'Psychology', 'One surprising, well established fact about psychology, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['anatomy', 'Human body', 'One surprising, well established fact about the human body, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['space', 'Space', 'One surprising, well established fact about space, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['animals', 'Animals', 'One surprising, well established fact about animals, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['technology', 'Technology', 'One surprising, well established fact about technology, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['ai', 'AI', 'One surprising, well established fact about artificial intelligence, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['business', 'Business', 'One surprising, well established fact about business, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['facts', 'Interesting facts', 'One surprising, well established fact about the everyday world, explained with one concrete example acted out. Only state facts you are sure of.'],
+  ['whatif', 'What if', 'One impossible change to the world and its consequences, step by step. Say it is a thought experiment.'],
+  ['realmystery', 'Real mysteries', 'A well documented unsolved question. Separate what is known from guesses.', { music: 'dark' }],
+  ['flatfacts', '2D explainer', 'One true, well established fact acted out as a small cartoon scene.', { look: 'flat' }],
+])
+
+group('Narrator', {}, [
+  ['reddit', 'Forum-style story', 'An original first person story in the style of an online forum post. Clearly fiction.'],
+  ['nhorror', 'Horror narration', 'A slow first person account of one wrong night.', { voice: 'deep' }],
+  ['nhistory', 'Historical story', 'A true, well documented moment told through one person. No invented quotes from real people.', { voice: 'deep' }],
+  ['nsurvive', 'Survival story', 'A fictional person against weather and time.', { voice: 'deep' }],
+  ['confession', 'Fictional confession', 'A first person confession about a small secret that grew. Clearly fiction.', { voice: 'girl', music: 'happy' }],
+  ['nmystery', 'Mystery narration', 'A narrator walks through an odd case and leaves one detail for the end.'],
+  ['npov', 'Fictional POV', 'Second person: "You wake up and..."'],
+  ['nfeel', 'Emotional narration', 'A letter that arrived years late.'],
+  ['minidoc', 'Mini-documentary', 'A true topic in three beats: the question, what happened, why it matters. Only facts you are sure of.'],
+  ['lesson', 'Life lesson', 'A tiny parable with no preaching at the end.'],
+  ['truestory', 'True story', 'A well known, documented true event. Name the kind of source in the caption. If unsure of facts, pick another event.'],
+])
+
+group('Comedy', { voice: 'rant', music: 'funny' }, [
+  ['troll', 'NPC trolling', 'Someone who only repeats set phrases drives another character mad, then breaks the script.'],
+  ['gaming', 'Gaming comedy', 'Familiar gaming frustration in an original world.'],
+  ['twist', 'Unexpected twist', 'A normal setup whose last line changes everything.'],
+  ['absurd', 'Absurdist animation', 'An impossible problem solved in an even less possible way.'],
+  ['funny', 'Funny skit', 'An absurd first line, rising confusion, a punchline in the last line.'],
+  ['parody', 'Parody', 'A gentle original parody of a genre, never of a real person or a named work.'],
+  ['expect', 'Expectation vs reality', 'Show the dream, then the real thing, three times, the last biggest.'],
+  ['reaction', 'Character reactions', 'One event, three very different reactions.'],
+  ['rage', 'Gaming rage', 'A player loses at the last second, again. Cartoon fury, no insults.'],
+])
+
+group('UI and tech', { look: 'flat', music: 'happy' }, [
+  ['apptut', 'App tutorial', 'Three clear steps to get one thing done on a phone. Draw screens, windows and buttons as new places. Never invent features of real products.'],
+  ['webtut', 'Website tutorial', 'Three clear steps on a made-up website. Draw screens, windows and buttons as new places. Never invent features of real products.'],
+  ['aitools', 'AI tool tips', 'One honest, general tip for using AI tools well. Draw screens, windows and buttons as new places. Never invent features of real products.'],
+  ['software', 'Software demo', 'A problem, the feature that solves it, the result. Draw screens, windows and buttons as new places. Never invent features of real products.'],
+  ['coding', 'Coding explainer', 'One programming idea with one tiny example. Draw screens, windows and buttons as new places. Never invent features of real products.'],
+  ['uimotion', 'UI animation', 'Buttons and windows that act like characters. Draw screens, windows and buttons as new places. Never invent features of real products.'],
+  ['dashboard', 'Animated dashboard', 'Three numbers go up or down and a character reacts. Label numbers as examples. Draw screens, windows and buttons as new places. Never invent features of real products.'],
+  ['compare', 'Tech comparison', 'Two approaches, one fair trade-off each. Draw screens, windows and buttons as new places. Never invent features of real products.'],
+])
+
+group('More', { look: 'flat', music: 'happy' }, [
+  ['anime', 'Anime-inspired', 'An original hero, one dramatic moment, speed lines. No existing anime characters.', { music: 'dark' }],
+  ['satisfying', 'Satisfying', 'Things that fit, sort and line up perfectly. Very few words; most lines have hold=2.'],
+  ['asmr', 'Calm and cosy', 'A slow, quiet scene with soft short sentences.', { music: 'none', voice: 'girl' }],
+  ['sim', 'Simulation', 'Put 100 of something in one place and follow what happens. Say it is imagined.'],
+  ['maps', 'Animated map', 'A journey across a drawn map. Draw each stop of the map as a new place. Only true geography.'],
+  ['rankings', 'Ranking', 'Top three countdown with a surprising number one. Use fx=number:3, 2, 1.'],
+  ['sports', 'Sports', 'A fictional match decided in the last second.'],
+  ['food', 'Food', 'Ingredients as characters make one real dish.'],
+  ['bizstory', 'Business story', 'A fictional tiny shop solves one problem.'],
+  ['textmsg', 'Text messages', 'A story told as a chat. Draw a phone screen with large message bubbles as a new place for each beat.', { music: 'dark' }],
+  ['kinetic', 'Kinetic typography', 'One strong idea in short punchy lines, with places made of big shapes and words.'],
+  ['infographic', 'Infographic', 'Three facts as drawn charts and icons, each a new place. Only facts you are sure of.'],
+  ['product', 'Product animation', 'A made-up product comes alive and shows its one use. No claims about real products.'],
+  ['minidocx', 'Nature mini-doc', 'A calm true look at one animal or place.', { music: 'dark' }],
+])

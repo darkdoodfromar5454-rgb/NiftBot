@@ -63,7 +63,7 @@ async function one(j) {
     j.status = 'rendering'
     save()
     j.file = path.join(OUT, `${j.id}.mp4`)
-    const r = await tools.render(j.story, j.file, { signal: stop.signal, onProgress: p => (j.progress = p) })
+    const r = await tools.render(j.story, j.file, { signal: stop.signal, onProgress: p => (j.progress = p), channel: c })
     alive()
     j.seconds = r.seconds
     j.thumb = r.thumb

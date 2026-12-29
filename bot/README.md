@@ -9,6 +9,8 @@ Commands: `/panel`, `/create`, `/help`. The bot's name is whatever you call the 
 - Up to 10 YouTube and 10 TikTok channels, manual or automatic, approve or reject in Discord
 - YouTube upload; TikTok draft upload to the account's inbox (or post by hand without keys)
 - Trend research for automatic channels (Gemini web search), a thumbnail for each video
+- About 100 styles in 10 families (Roblox 3D, Stickman, Minecraft, Cartoon, Knowledge, Narrator, Comedy, UI and tech, More). Each is a writing brief with its own look and sound
+- Per channel: language, Gemini narrator voice, caption preset (pop, karaoke, box, none), visibility, quality, YouTube publish hour
 - "Anything" styles: the AI invents new characters, places and moves for each topic and draws them (2D, SVG) or builds them (3D, blocks). The design is data, never code, and is stored under `=== art` in the story
 - A 2D cartoon engine (`look: flat`), built on your cartoon-short-kit characters
 - Stickman, block-world and 3D cartoon looks; a duck and a furry monster (`fx=duck`, `fx=monster`)

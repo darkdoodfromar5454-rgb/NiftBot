@@ -72,8 +72,8 @@ export function direct(lines,chars=[]){
     const fxs=t.fx?t.fx.split(',').filter(x=>x!=='none'):null,once=['drop','calm','blink','hand','slash','impact','flash']
     if(!l.trim()){const h=+t.hold;if(!(h>=.3&&h<=6))throw Error(`Line ${li+1+chars.length}: a line without words needs hold=1.5 (seconds, 0.3 to 6).`);const a=dos.length?dos:['idle'];out.push({text:'',hold:h,quote:false,voice:'narrator',place:st.place,time:st.time,who,act:a[0],acts:a,mood:t.mood||'',fx:fxs||[],items,cam:t.cam||CAMS[c++%CAMS.length]});return}
     const units=[];for(const part of l.split(/([“"][^”"]+[”"])/)){if(!part.trim())continue;const q=/^[“"]/.test(part.trim())
-      const clean=part.replace(/[“”"]/g,'').trim();if(!/\w/.test(clean))continue
-      for(const s of clean.match(/[^.!?…]+[.!?…]*/g)||[clean]){const x=s.trim();if(!/\w/.test(x))continue;const p=units.at(-1);if(p&&p.q===q&&(x.length<14||p.x.length<14)&&p.x.length+x.length<46)p.x+=' '+x;else units.push({x,q})}}
+      const clean=part.replace(/[“”"]/g,'').trim();if(!/[\p{L}\p{N}]/u.test(clean))continue
+      for(const s of clean.match(/[^.!?…؟।。！？]+[.!?…؟।。！？]*/g)||[clean]){const x=s.trim();if(!/[\p{L}\p{N}]/u.test(x))continue;const p=units.at(-1);if(p&&p.q===q&&(x.length<14||p.x.length<14)&&p.x.length+x.length<46)p.x+=' '+x;else units.push({x,q})}}
     const spk=t.says||people(l,own).find(w=>w!=='leo')||'leo';if(spk!=='spirit'&&!CAST.includes(spk))throw Error(`Line ${li+1+chars.length}: unknown speaker "${spk}".`)
     units.forEach((u,i)=>{const far=spk==='spirit',on=u.q&&!far,ac=on?[whileTalking(dos[Math.max(0,who.indexOf(spk))]??'')?dos[Math.max(0,who.indexOf(spk))]:'talk']:dos.length?dos:[act(l)],cam=((i===0||far)&&t.cam)||(on?(c%2?'close':'closeside'):CAMS[c%CAMS.length]);c++;if(!t.item)for(const x of findItems(u.x).items)if(items.length<3&&!items.some(o=>o.k===x.k))items=[...items,{...x,w:u.q?'':owner(u.x.slice(0,x.i),who,own)}]
       out.push({text:u.x,quote:u.q,voice:u.q?spk:'narrator',place:st.place,time:st.time,who:on?[spk]:who,carry:!on&&i>0&&ac.some(a=>['fall','turn','kneel','land','powerup','float','fly','jump'].includes(a)),

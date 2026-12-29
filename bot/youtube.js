@@ -1,5 +1,6 @@
 // YouTube upload with a stored refresh token. Channel slot N reads YT_REFRESH_TOKEN_N.
 import fs from 'node:fs'
+import { nextAt } from './schedule.js'
 
 export const token = c => (c.platform === 'youtube' ? process.env[`YT_REFRESH_TOKEN_${c.slot}`] : null)
 
@@ -15,7 +16,7 @@ export async function upload(c, file, { title, caption }) {
     headers: { authorization: `Bearer ${t.access_token}`, 'content-type': 'application/json', 'x-upload-content-type': 'video/mp4', 'x-upload-content-length': String(size) },
     body: JSON.stringify({
       snippet: { title: title.replace(/[<>]/g, '').slice(0, 100), description: (caption || '').replace(/[<>]/g, ''), categoryId: '24' },
-      status: { privacyStatus: process.env.YT_PRIVACY || 'private', selfDeclaredMadeForKids: false, containsSyntheticMedia: true },
+      status: { ...(Number.isInteger(c.publishHour) ? { privacyStatus: 'private', publishAt: nextAt(c.publishHour) } : { privacyStatus: c.privacy || process.env.YT_PRIVACY || 'private' }), selfDeclaredMadeForKids: false, containsSyntheticMedia: true },
     }),
   })
   if (!start.ok) throw Error(`YouTube ${start.status}: ${(await start.text()).slice(0, 200)}`)

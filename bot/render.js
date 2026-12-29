@@ -4,11 +4,14 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { chromium } from 'playwright'
 import { serve } from '../test/serve.mjs'
+import { wanted, speakAll } from './tts.js'
 
 const run = promisify(execFile)
 const BIG = { maxBuffer: 2e7 }
 
-export async function render(story, file, { signal, onProgress = () => {} } = {}) {
+export async function render(story, file, { signal, onProgress = () => {}, channel } = {}) {
+  if (channel?.captions && !/^captions:/m.test(story)) story = `captions: ${channel.captions}\n${/^---\s*$/m.test(story) ? '' : '---\n'}${story}`
+  const voices = wanted(channel) ? await speakAll(story, channel, signal) : []
   const server = await serve(0)
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
   const stop = () => browser.close()
@@ -23,15 +26,16 @@ export async function render(story, file, { signal, onProgress = () => {} } = {}
     await page.exposeFunction('progress', onProgress)
     await page.goto(base)
     await page.waitForFunction('window.pageReady')
-    const data = await page.evaluate(async text => {
+    const data = await page.evaluate(async ([text, voices]) => {
+      const mine = voices.map(v => new Float32Array(Uint8Array.from(atob(v), c => c.charCodeAt(0)).buffer))
       const maker = await import('/maker.js')
       let last = -1
-      const video = await maker.make(text, { on: (step, x) => { const p = Math.floor((x || 0) * 10); if (step === 'picture' && p !== last) progress((last = p) * 10) } })
+      const video = await maker.make(text, { mine, on: (step, x) => { const p = Math.floor((x || 0) * 10); if (step === 'picture' && p !== last) progress((last = p) * 10) } })
       return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(video.blob) })
-    }, story)
+    }, [story, voices])
     fs.writeFileSync(raw, Buffer.from(data, 'base64'))
     // every platform takes H.264 + AAC, whatever this browser was able to encode
-    await run('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', file], { ...BIG, signal })
+    await run('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-preset', 'medium', '-crf', channel?.quality === 'high' ? '16' : '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', file], { ...BIG, signal })
     const info = await inspect(file)
     info.thumb = file.replace(/\.mp4$/, '.jpg')
     await run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.min(1, info.seconds / 2)), '-i', file, '-frames:v', '1', '-q:v', '3', info.thumb])

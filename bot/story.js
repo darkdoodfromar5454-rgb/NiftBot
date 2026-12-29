@@ -64,7 +64,7 @@ export const prompt = (style, idea, channel) => {
   const s = STYLES[style]
   return `Write an original ${channel?.seconds || 40} second story for a vertical video with block characters.
 Style: ${s.name}. ${s.brief}
-Audience: ${channel?.audience || 'general, safe for teenagers'}. Language: English.
+Audience: ${channel?.audience || 'general, safe for teenagers'}. Language: ${channel?.language || 'English'}. Titles, captions and everything in quotes are in that language; directions, names and keys stay in English.
 Topic or idea: ${idea || 'invent a new one; do not reuse common plots'}
 
 Rules: the first line is a hook under 12 words. Short simple sentences. 12 to 20 lines. A new shot or camera on most lines. Original characters only, nothing from games, anime or films. End on a payoff or a question.

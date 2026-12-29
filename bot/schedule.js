@@ -18,3 +18,9 @@ export function due(c, jobs, now) {
   if (jobs.some(j => j.channels.includes(c.id) && ['queued', 'writing', 'rendering', 'approval'].includes(j.status))) return false
   return today.length < c.perDay
 }
+// The next time the clock shows this hour, at least 20 minutes from now. Used for scheduled publishing.
+export function nextAt(hour, now = Date.now()) {
+  let t = Math.ceil((now + 12e5) / 36e5) * 36e5
+  for (let i = 0; i < 48 && local(t).hour !== hour; i++) t += 36e5
+  return new Date(t).toISOString()
+}
