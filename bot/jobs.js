@@ -17,8 +17,10 @@ export const connected = c => !!platforms[c.platform].token(c)
 export const tools = { write, render, upload: (c, ...x) => platforms[c.platform].upload(c, ...x) }
 export let notify = async () => {}
 export let onPublished = async () => {}
+export let onProgressUpdate = async () => {}
 export const onNotify = f => (notify = f)
 export const onPublish = f => (onPublished = f)
+export const onProgress = f => (onProgressUpdate = f)
 export const job = id => db.jobs.find(j => j.id === id)
 export const channel = id => db.channels.find(c => c.id === id)
 const running = new Map()
@@ -74,6 +76,7 @@ async function one(j) {
   try {
     j.status = 'writing'
     save()
+    onProgressUpdate(j, 10, 'Writing viral story & picking best hook...').catch(() => {})
     const c = channel(j.channels[0])
     if (!j.story) {
       const written = await tools.write(j.style, j.idea, c, { research: j.auto, roblox: j.roblox, forcedParts: j.forcedParts })
@@ -91,11 +94,21 @@ async function one(j) {
     alive()
     j.status = 'rendering'
     save()
+    onProgressUpdate(j, 20, 'Generating ElevenLabs voice & rendering video...').catch(() => {})
     j.file = path.join(OUT, `${j.id}.mp4`)
-    const r = await tools.render(j.story, j.file, { signal: stop.signal, onProgress: p => (j.progress = p), channel: c })
+    const r = await tools.render(j.story, j.file, {
+      signal: stop.signal,
+      onProgress: p => {
+        j.progress = p
+        onProgressUpdate(j, Math.min(95, 20 + Math.round(p * 0.75)), `Rendering frames... ${p}%`).catch(() => {})
+      },
+      channel: c,
+    })
     alive()
     j.seconds = r.seconds
     j.thumb = r.thumb
+    if (r.noBgmFile) j.noBgmFile = r.noBgmFile
+    onProgressUpdate(j, 100, 'Finished! Ready for approval / publishing.').catch(() => {})
     const ask = j.channels.some(id => channel(id)?.approval !== false)
     j.status = ask ? 'approval' : 'publishing'
     save()
@@ -146,6 +159,10 @@ export async function publish(j) {
         style: j.style,
       })
       if (url?.startsWith('http')) attachSeriesVideoUrl(c.id, j.id, url)
+      // Auto-post CTA comment on YouTube Shorts (e.g. "Comment PART 2!")
+      if (c.platform === 'youtube' && videoId && meta.pinnedComment && process.env.AUTO_COMMENT !== 'false') {
+        youtube.postComment(c, videoId, meta.pinnedComment).catch(e => console.warn('Auto-comment skipped:', e.message))
+      }
       // Keep secondary cross-posted channels' series memory in sync too
       if (id !== j.channels[0] && j.seriesState) {
         commitStoryToSeries(id, j.meta || {}, { style: j.style, title: j.title || meta.title, jobId: j.id })

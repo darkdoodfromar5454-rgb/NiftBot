@@ -9,6 +9,7 @@ const { onGuildJoin, refreshChannelDashboard } = await import('./server-setup.js
 const { runAgent } = await import('./agent.js')
 const { startHealthServer } = await import('./health.js')
 const { provider: ttsProvider, keyStats } = await import('./tts.js')
+const { refreshAllDashboards, postDailyDigest, sendDailyBackup } = await import('./digest.js')
 
 const { DISCORD_TOKEN, OWNER_IDS } = process.env
 if (!DISCORD_TOKEN || !OWNER_IDS) throw Error('Set DISCORD_TOKEN and OWNER_IDS. See .env.example.')
@@ -57,6 +58,36 @@ Q.onPublish(async c => {
   await refreshChannelDashboard(client, c).catch(e => console.error('Analytics refresh error:', e.message))
 })
 
+// Live Render Progress Bar edited in place in Discord (rate-limited to avoid 429s)
+const progressMsgs = new Map()
+const lastEdit = new Map()
+Q.onProgress(async (j, pct, label) => {
+  const chId = j.replyTo || process.env.DISCORD_CHANNEL_ID
+  if (!chId) return
+  const now = Date.now()
+  if (pct < 100 && now - (lastEdit.get(j.id) || 0) < 3500) return
+  lastEdit.set(j.id, now)
+  const filled = Math.min(10, Math.max(0, Math.round(pct / 10)))
+  const bar = '█'.repeat(filled) + '░'.repeat(10 - filled)
+  const payload = screen([`### Rendering Job \`${j.id}\`\n\`[${bar}]\` **${pct}%**\n${label}`], pct >= 100 ? 0x57f287 : 0x5865f2)
+  try {
+    let msg = progressMsgs.get(j.id)
+    if (!msg) {
+      const ch = await client.channels.fetch(chId)
+      msg = await ch.send(payload)
+      progressMsgs.set(j.id, msg)
+    } else {
+      await msg.edit(payload)
+    }
+    if (pct >= 100) {
+      progressMsgs.delete(j.id)
+      lastEdit.delete(j.id)
+    }
+  } catch (e) {
+    console.warn('Progress update skipped:', e.message)
+  }
+})
+
 client.once(Events.ClientReady, async () => {
   await client.application.commands.set(commands)
   Q.recover()
@@ -65,6 +96,13 @@ client.once(Events.ClientReady, async () => {
     lastTick = Date.now()
     Q.tick()
   }, 60000)
+  // Auto-refresh analytics dashboards every 6 hours
+  setInterval(() => refreshAllDashboards(client).catch(console.error), 6 * 3600 * 1000)
+  // Daily digest summary in #chat + safe state backup snapshot every 24 hours
+  setInterval(() => {
+    postDailyDigest(client).catch(console.error)
+    sendDailyBackup(client).catch(console.error)
+  }, 24 * 3600 * 1000)
   console.log(`Ready as ${client.user.tag}`)
 })
 

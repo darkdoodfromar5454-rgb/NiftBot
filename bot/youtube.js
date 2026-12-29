@@ -174,3 +174,21 @@ export async function deleteVideo(c, videoId) {
   if (!r.ok && r.status !== 204) throw Error(`YouTube delete ${r.status}: ${(await r.text()).slice(0, 200)}`)
   return true
 }
+
+// Posts a top-level CTA comment on an uploaded Short (e.g. "Comment PART 2!")
+export async function postComment(c, videoId, text) {
+  if (!videoId || !text) return null
+  const auth = await accessToken(c)
+  const r = await fetch('https://www.googleapis.com/youtube/v3/commentThreads?part=snippet', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${auth}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      snippet: {
+        videoId,
+        topLevelComment: { snippet: { textOriginal: String(text).slice(0, 500) } },
+      },
+    }),
+  })
+  if (!r.ok) throw Error(`YouTube comment ${r.status}: ${(await r.text()).slice(0, 200)}`)
+  return r.json()
+}

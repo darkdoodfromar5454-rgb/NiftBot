@@ -168,6 +168,21 @@ export const trend = (key, style, channel) =>
     { tools: [{ google_search: {} }] }
   )
 
+// Hook A/B Quality Gate: generates 3 candidate hooks and picks the strongest one before spending TTS credits
+export async function pickBestHook(key, style, idea, channel) {
+  const s = STYLES[style] || {}
+  const ask = `For a viral vertical short video in style "${s.name}" (${s.brief}) about "${idea || 'a surprising original rule'}":
+1. Write 3 DIFFERENT opening hook lines (each under 12 words, mid-action or strange rule).
+2. Score each on curiosity, shock, and visual clarity.
+3. Reply with ONLY the single winning hook line (no numbering, no quotes, no explanation).`
+  try {
+    const win = await gemini(key, ask, {}, 30000)
+    return win.split('\n')[0].replace(/^["'\-\d.\s]+|["']+$/g, '').trim().slice(0, 120)
+  } catch {
+    return ''
+  }
+}
+
 export async function write(style, idea, channel, { research = false, roblox = '', forcedParts = null } = {}) {
   const cast = players(roblox)
   if (/^---\s*$/m.test(idea || '')) {
@@ -178,9 +193,11 @@ export async function write(style, idea, channel, { research = false, roblox = '
   const key = process.env.GEMINI_API_KEY
   if (!key) throw Error('Set GEMINI_API_KEY, or paste a finished story with a --- line.')
   if (research && !idea) idea = await trend(key, style, channel).catch(e => (console.warn('No trend research:', e.message), ''))
+  const bestHook = await pickBestHook(key, style, idea, channel)
+  const ideaWithHook = bestHook ? `${idea || 'Original viral story'}\nPreferred winning opening hook: "${bestHook}"` : idea
   let problem = ''
   for (let tries = 0; tries < 3; tries++) {
-    const text = await gemini(key, prompt(style, idea, channel, cast, { forcedParts }) + (problem && `\n\nYour last answer was rejected: ${problem}. Fix it.`))
+    const text = await gemini(key, prompt(style, ideaWithHook, channel, cast, { forcedParts }) + (problem && `\n\nYour last answer was rejected: ${problem}. Fix it.`))
     let story = text.replace(/^\s*```\w*\s*$/gm, '').replace(/^look:.*\n/m, '').trim()
     if (STYLES[style].look) story = `look: ${STYLES[style].look}\n${story}`
     story = story.replace(/^captions:.*\n/m, '')

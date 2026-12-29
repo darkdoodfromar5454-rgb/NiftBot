@@ -6,15 +6,16 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ContainerBuilder,
-  EmbedBuilder,
   MediaGalleryBuilder,
   MessageFlags,
   ModalBuilder,
+  SectionBuilder,
   SeparatorBuilder,
   StringSelectMenuBuilder,
   TextDisplayBuilder,
   TextInputBuilder,
   TextInputStyle,
+  ThumbnailBuilder,
 } from 'discord.js'
 import { db, save, guildState } from './store.js'
 import * as Q from './jobs.js'
@@ -26,6 +27,7 @@ import { lookupChannel } from './youtube.js'
 import { setupChannelWorkspace, refreshChannelDashboard } from './server-setup.js'
 import { formatSeriesStatus, resetSeries } from './series.js'
 import { formatLeaderboard } from './optimizer.js'
+import { findCachedPreview, getOrMakeStylePreview } from './previews.js'
 
 const text = s => new TextDisplayBuilder().setContent(s.slice(0, 3900))
 const line = () => new SeparatorBuilder()
@@ -35,12 +37,13 @@ const select = (id, placeholder, options, many = 1, least = 1) =>
   row(new StringSelectMenuBuilder().setCustomId(id).setPlaceholder(placeholder).setMinValues(least).setMaxValues(Math.min(many, options.length)).addOptions(options))
 const clean = s => String(s).replace(/[*_`~|<>@#]/g, '')
 
-export function screen(parts) {
-  const c = new ContainerBuilder()
+export function screen(parts, accent = 0x5865f2) {
+  const c = new ContainerBuilder().setAccentColor(accent)
   for (const p of parts) {
     if (typeof p === 'string') c.addTextDisplayComponents(text(p))
     else if (p instanceof SeparatorBuilder) c.addSeparatorComponents(p)
     else if (p instanceof MediaGalleryBuilder) c.addMediaGalleryComponents(p)
+    else if (p instanceof SectionBuilder) c.addSectionComponents(p)
     else c.addActionRowComponents(p)
   }
   return { components: [c], flags: MessageFlags.IsComponentsV2 }
@@ -131,18 +134,30 @@ function jobsScreen() {
 
 function stylePreviewScreen(channelId, group, styleKey) {
   const s = STYLES[styleKey] || STYLES.town
-  const previewText =
-    `## Select a video style for this channel.\n` +
-    `### Preview: **${s.name}** (${s.group})\n` +
-    `**Creative Brief:** ${s.brief}\n` +
-    `**Visual Look:** \`${s.look || 'Roblox 3D'}\` • **Voice:** \`${s.voice}\` • **Music Vibe:** \`${s.music}\` • **Captions:** \`${s.captions || 'pop'}\`\n` +
-    `**Sample Hook:** *"In this town, nobody is allowed to look up after midnight... except me."*`
-  return screen([
-    previewText,
+  const isAura = s.group === 'Aura Reel'
+  const sampleHook = isAura
+    ? '*"In this town, nobody wakes the sleepy guard... except him."*'
+    : s.group === 'Stickman'
+      ? '*"He only brought three items to survive the night."*'
+      : '*"In this town, nobody is allowed to look up after midnight... except me."*'
+  const previewPath = findCachedPreview(styleKey)
+  const parts = [
+    `## Select a video style for this channel.\n### Preview: **${s.name}** (${s.group})`,
+    line(),
+  ]
+  const files = []
+  if (previewPath) {
+    const fileName = `preview-${styleKey}${previewPath.slice(previewPath.lastIndexOf('.'))}`
+    parts.push(new MediaGalleryBuilder().addItems({ media: { url: `attachment://${fileName}` } }))
+    files.push(new AttachmentBuilder(previewPath, { name: fileName }))
+  }
+  parts.push(
+    `**Creative Brief:** ${s.brief}\n**Look:** \`${s.look || 'Roblox 3D'}\`  •  **Voice:** \`${s.voice}\`  •  **Music:** \`${s.music}\`  •  **Captions:** \`${s.captions || 'pop'}\`\n**Sample Hook:** ${sampleHook}`,
     select(`onbgroup:${channelId}`, 'Browse style family', groupOptions(group)),
     select(`onbstyle:${channelId}`, 'Pick a style to preview', styleOptions(group, [styleKey])),
     row(button(`onbconfirmstyle:${channelId}:${styleKey}`, `Confirm "${s.name}"`, ButtonStyle.Success), button('panel', 'Cancel')),
-  ])
+  )
+  return { ...screen(parts, isAura ? 0xff4757 : 0x5865f2), ...(files.length ? { files } : {}) }
 }
 
 export function autoQuestionScreen(channelId) {
@@ -172,6 +187,8 @@ export async function result(j) {
     files.push(new AttachmentBuilder(j.thumb, { name: `${j.id}.jpg` }))
   }
   if (j.results) parts.push(Object.entries(j.results).map(([id, r]) => `${names([id])}: ${r.ok ? r.text : 'failed, ' + clean(r.text)}`).join('\n'))
+  if (j.noBgmFile) parts.push(`-# Clean TikTok version (no BGM) saved locally: \`${j.noBgmFile.split(/[\\/]/).pop()}\``)
+  if (j.uploadMeta?.pinnedComment) parts.push(`-# Auto-comment CTA: *${clean(j.uploadMeta.pinnedComment)}*`)
   if (j.status === 'approval') parts.push(row(button(`ok:${j.id}`, 'Approve', ButtonStyle.Success), button(`no:${j.id}`, 'Reject', ButtonStyle.Danger), button(`again:${j.id}`, 'Make another')))
   return { ...screen(parts), files }
 }
@@ -241,23 +258,18 @@ export async function handle(i) {
     gs.step = 'confirm_channel'
     save()
 
-    const embed = new EmbedBuilder()
-      .setColor(p === 'youtube' ? 0xff0000 : 0x00f2ea)
-      .setTitle(`Confirm ${p === 'youtube' ? 'YouTube' : 'TikTok'} Channel`)
-      .setDescription(`Is this the channel you want to connect?`)
-      .addFields(
-        { name: 'Name', value: gs.pending.name, inline: true },
-        { name: 'Handle / Input', value: gs.pending.handle, inline: true },
-        ...(info ? [
-          { name: 'Subscribers', value: String(info.subscribers.toLocaleString()), inline: true },
-          { name: 'Total Views', value: String(info.views.toLocaleString()), inline: true },
-        ] : [])
-      )
-    if (info?.avatar) embed.setThumbnail(info.avatar)
-    return i.reply({
-      embeds: [embed],
-      components: [row(button('onbconfirm:yes', 'Confirm Channel', ButtonStyle.Success), button(`onb:add:${p}`, 'Try Again', ButtonStyle.Secondary))],
-    })
+    const headerText =
+      `## Confirm ${p === 'youtube' ? 'YouTube' : 'TikTok'} Channel\nIs this the channel you want to connect?\n` +
+      `**Name:** ${clean(gs.pending.name)}  •  **Handle:** \`${clean(gs.pending.handle)}\`` +
+      (info ? `\n**Subscribers:** ${info.subscribers.toLocaleString()}  •  **Total Views:** ${info.views.toLocaleString()}  •  **Videos:** ${info.videoCount.toLocaleString()}` : '')
+    const header = info?.avatar
+      ? new SectionBuilder().addTextDisplayComponents(text(headerText)).setThumbnailAccessory(new ThumbnailBuilder().setURL(info.avatar))
+      : headerText
+    return i.reply(screen([
+      header,
+      line(),
+      row(button('onbconfirm:yes', 'Confirm Channel', ButtonStyle.Success), button(`onb:add:${p}`, 'Try Again', ButtonStyle.Secondary)),
+    ], p === 'youtube' ? 0xff0000 : 0x00f2ea))
   }
 
   // Onboarding: channel confirmed -> show Style picker with previews
@@ -292,12 +304,14 @@ export async function handle(i) {
   if (what === 'onbgroup') {
     const g = v || 'Roblox 3D'
     const first = styleOptions(g, [])[0]?.value || 'town'
+    await getOrMakeStylePreview(first).catch(() => null)
     return i.update(stylePreviewScreen(a, g, first))
   }
 
   if (what === 'onbstyle') {
     const key = v || 'town'
     const g = STYLES[key]?.group || 'Roblox 3D'
+    await getOrMakeStylePreview(key).catch(() => null)
     return i.update(stylePreviewScreen(a, g, key))
   }
 

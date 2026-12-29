@@ -128,6 +128,31 @@ export async function render(story, file, { signal, onProgress = () => {}, chann
     info.thumb = file.replace(/\.mp4$/, '.jpg')
     const title = readStory(story).meta?.title || ''
     await makeThumbnail(file, info.thumb, info.seconds, title)
+
+    // Dual Audio Export: clean no-BGM copy (narration + SFX only) for adding trending TikTok audio natively
+    if (process.env.DUAL_EXPORT !== 'false' && bgm) {
+      const noBgmFile = file.replace(/\.mp4$/, '_no-bgm.mp4')
+      try {
+        const cleanSfx = buildSfxMix(sfxEvents, 1)
+        const cleanInputs = ['-i', raw, ...cleanSfx.inputs]
+        const cleanFilter = cleanSfx.labels.length
+          ? `[0:a]dynaudnorm=f=150:g=11[vox];${cleanSfx.filterParts.join(';')};[vox]${cleanSfx.labels.join('')}amix=inputs=${cleanSfx.labels.length + 1}:duration=first:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[aout]`
+          : null
+        await run('ffmpeg', [
+          '-v', 'error', '-y',
+          ...cleanInputs,
+          ...(cleanFilter ? ['-filter_complex', cleanFilter, '-map', '0:v:0', '-map', '[aout]'] : ['-af', 'loudnorm=I=-14:TP=-1.5:LRA=11']),
+          '-c:v', 'copy',
+          '-c:a', 'aac',
+          '-b:a', '192k',
+          '-movflags', '+faststart',
+          noBgmFile,
+        ], { ...BIG, signal })
+        info.noBgmFile = noBgmFile
+      } catch (e) {
+        console.warn('No-BGM export skipped:', e.message)
+      }
+    }
     return info
   } finally {
     signal?.removeEventListener('abort', stop)
