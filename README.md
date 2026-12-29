@@ -22,10 +22,14 @@ It also runs on Cloudflare, which makes the voices about twice as fast, because 
 You need [Node.js](https://nodejs.org).
 
 ```bash
-node test/serve.mjs
+npm run dev
 ```
 
 Then open `http://localhost:8080` in Chrome or Edge.
+
+## Import into Google AI Studio
+
+Import this GitHub repository, then use `npm run dev` as the preview command. SpiritReels is a static browser app rooted at `index.html`; it has no build step or package dependencies. The preview server uses the platform's `PORT` and `HOST` settings.
 
 ## Write a story
 
