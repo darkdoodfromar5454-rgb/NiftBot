@@ -10,6 +10,15 @@ group('Anything', {}, [
   ['anything', '2D cartoon, any topic', 'Follow the topic wherever it goes, in any genre.', { look: 'flat', voice: 'girl', music: 'happy' }],
 ])
 
+group('Aura Reel', { voice: 'deep', music: 'dark', captions: 'word' }, [
+  ['aura', 'Aura Reel (Tiny Move, Huge VFX)', 'A calm, stoic hero does almost nothing (a tap, a yawn, one step, a handshake) and the entire world erupts with massive VFX. Open at 0.0s with action on screen, build to a silent 3-5s impact spectacle with fx=slow,fx=flash,fx=impact,fx=drop, and end with the loud one saying "Sorry." before looping back to line 1.'],
+  ['auratown', 'Aura: In This Town', 'Open with "In this town, you never..." followed by a strange rule about a calm hero. Loud trouble breaks the rule, a kind bystander warns them, the hero makes one tiny calm move, and the whole town/sky reacts violently before looping back to line 1.'],
+  ['auramonster', 'Aura: Giant / Monster', 'A colossal dark monster or giant rises behind the town (time=blood or time=storm). Everyone runs and looks up in terror, the hero stays dead calm, takes one slow jump (fx=slow, cam=low), touches it once, and a massive shockwave clears the sky (fx=impact,fx=flash,fx=drop).'],
+  ['auragiant', 'Aura: Handshake Breaks Planet', 'Two characters meet for something ordinary (a handshake, a high-five, a pat on the shoulder). Slow motion before contact (fx=slow), 3-frame flash (fx=flash), then the shockwave cracks the ground, sends debris flying, and shifts the sky mood (cam=crash,cam=wide).'],
+  ['aurasneeze', 'Aura: Tiny Accident Chaos', 'A sleepy or bored hero does an innocent tiny act (a sneeze, a blink, dropping a spoon) and it triggers apocalyptic comedy — windows burst, cars fly, snow buries the whole street (fx=snow,fx=flash,fx=impact). End on a funny calm line.'],
+  ['auraparty', 'Aura: Quiet Hero at Party', 'A loud crowded party with banners and lights (fx=party). Everyone ignores or laughs at the quiet hero until one tiny move freezes the whole room, shatters the beat drop (fx=drop,fx=confetti), and leaves everyone stunned in close-up.'],
+])
+
 group('Roblox 3D', {}, [
   ['town', 'In This Town', 'Open with "In this town," and one strange rule everybody obeys. Show the rule in action, then the narrator breaks it or finds out why it exists. Put the rule on a sign or screen in one scene.', { voice: 'rant' }],
   ['leftout', 'Everyone but me', 'Open with "In this town, everyone ... except me." Three quick scenes of the hero left out, a secret skill practised alone, then a public moment where everyone sees it. End on the face of the one who doubted most.', { voice: 'girl', music: 'happy', captions: 'word' }],

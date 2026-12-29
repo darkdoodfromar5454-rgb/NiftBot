@@ -1,28 +1,46 @@
-// The queue: one video at a time. write -> render -> (approval) -> publish.
+// The queue: one video at a time. write -> render -> (approval) -> publish -> analytics sync.
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { db, save, OUT } from './store.js'
-import { write } from './story.js'
+import { db, save, recordVideo, OUT } from './store.js'
+import { write, generateMeta } from './story.js'
 import { render } from './render.js'
 import * as youtube from './youtube.js'
 import * as tiktok from './tiktok.js'
 import { due, nextRun } from './schedule.js'
 import { STYLES } from './styles.js'
+import { getActiveSeries, commitStoryToSeries, attachSeriesVideoUrl } from './series.js'
+import { pickSmartStyle } from './optimizer.js'
+import { planSfx } from './sfx.js'
 
 export const platforms = { youtube, tiktok }
 export const connected = c => !!platforms[c.platform].token(c)
 export const tools = { write, render, upload: (c, ...x) => platforms[c.platform].upload(c, ...x) }
 export let notify = async () => {}
+export let onPublished = async () => {}
 export const onNotify = f => (notify = f)
+export const onPublish = f => (onPublished = f)
 export const job = id => db.jobs.find(j => j.id === id)
 export const channel = id => db.channels.find(c => c.id === id)
 const running = new Map()
 let busy = false
 
-export function add({ channels, style, idea = '', roblox = '', auto = false, replyTo }) {
-  const j = { id: crypto.randomUUID().slice(0, 8), channels, style, idea, roblox, auto, replyTo, status: 'queued', progress: 0, created: Date.now() }
+export function expandChannels(ids = []) {
+  const out = new Set()
+  for (const id of ids) {
+    const c = channel(id)
+    if (!c) continue
+    out.add(c.id)
+    for (const linked of c.crossPostTo || []) {
+      if (channel(linked)) out.add(linked)
+    }
+  }
+  return [...out]
+}
+
+export function add({ channels, style, idea = '', roblox = '', auto = false, forcedParts = null, replyTo }) {
+  const expanded = expandChannels(channels)
+  const j = { id: crypto.randomUUID().slice(0, 8), channels: expanded.length ? expanded : channels, style, idea, roblox, auto, forcedParts, replyTo, status: 'queued', progress: 0, created: Date.now() }
   db.jobs.push(j)
-  // old finished jobs are dropped from the list; their video files stay in data/out
   if (db.jobs.length > 200) db.jobs = db.jobs.filter((x, i) => i >= db.jobs.length - 200 || ['queued', 'approval'].includes(x.status))
   save()
   setImmediate(work)
@@ -57,8 +75,19 @@ async function one(j) {
     j.status = 'writing'
     save()
     const c = channel(j.channels[0])
-    // a retry keeps the story it already has
-    if (!j.story) Object.assign(j, await tools.write(j.style, j.idea, c, { research: j.auto, roblox: j.roblox }))
+    if (!j.story) {
+      const written = await tools.write(j.style, j.idea, c, { research: j.auto, roblox: j.roblox, forcedParts: j.forcedParts })
+      Object.assign(j, written)
+      j.uploadMeta = generateMeta(j.story, j.style, c)
+      j.sfxCues = planSfx(j.story).length
+      if (c?.id) {
+        j.seriesState = commitStoryToSeries(c.id, written.meta || {}, {
+          style: j.style,
+          title: j.uploadMeta.title,
+          jobId: j.id,
+        })
+      }
+    }
     alive()
     j.status = 'rendering'
     save()
@@ -94,10 +123,36 @@ export async function publish(j) {
     const c = channel(id)
     if (!c || j.results[id]?.ok) continue
     try {
-      const url = connected(c) ? await tools.upload(c, j.file, { title: j.title, caption: j.meta?.caption?.replaceAll('\\n', '\n') }) : null
-      j.results[id] = { ok: true, text: url || 'ready to post by hand' }
+      const meta = j.uploadMeta || generateMeta(j.story || '', j.style, c)
+      const res = connected(c)
+        ? await tools.upload(c, j.file, {
+            title: j.title || meta.title,
+            caption: (j.meta?.caption?.replaceAll('\\n', '\n') || meta.caption),
+            tags: meta.tags,
+          })
+        : null
+      const url = typeof res === 'string' ? res : res?.url || 'ready to post by hand'
+      const videoId = typeof res === 'object' ? res?.videoId : null
+      j.results[id] = { ok: true, text: url, videoId }
+      recordVideo({
+        videoId,
+        channelId: c.id,
+        platform: c.platform,
+        title: j.title || meta.title,
+        description: meta.caption,
+        url,
+        privacy: c.privacy || process.env.YT_PRIVACY || 'private',
+        jobId: j.id,
+        style: j.style,
+      })
+      if (url?.startsWith('http')) attachSeriesVideoUrl(c.id, j.id, url)
+      // Keep secondary cross-posted channels' series memory in sync too
+      if (id !== j.channels[0] && j.seriesState) {
+        commitStoryToSeries(id, j.meta || {}, { style: j.style, title: j.title || meta.title, jobId: j.id })
+        if (url?.startsWith('http')) attachSeriesVideoUrl(id, j.id, url)
+      }
+      onPublished(c, j).catch(console.error)
     } catch (e) {
-      // no automatic second try: an upload that half worked could be posted twice
       j.results[id] = { ok: false, text: e.message.slice(0, 200) }
     }
     save()
@@ -112,12 +167,14 @@ export function tick(now = Date.now()) {
   for (const c of db.channels) {
     if (!due(c, db.jobs, now)) continue
     c.next = nextRun(c, now)
-    add({ channels: [c.id], style: c.styles[Math.floor(Math.random() * c.styles.length)] || Object.keys(STYLES)[0], auto: true })
+    // Auto-continue an active multi-part series before starting a fresh story!
+    const activeSeries = getActiveSeries(c.id)
+    const style = activeSeries?.style && STYLES[activeSeries.style] ? activeSeries.style : pickSmartStyle(c)
+    add({ channels: [c.id], style, auto: true })
   }
   save()
 }
 
-// After a restart, unfinished work starts again. A half-done upload is left for a person to check.
 export function recover() {
   for (const j of db.jobs) {
     if (['writing', 'rendering'].includes(j.status)) j.status = 'queued'
