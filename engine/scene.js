@@ -6,6 +6,7 @@ import {events,rate} from './beats.js'
 import {ITEMS,build} from './items.js'
 import {duck,monster} from './creatures.js'
 import {captions} from './captions.js'
+import {makeSet,dress,play} from './made.js'
 const {w:W=1080,h:H=1920}=window.STAGE||{},WIDE=W>H,out=document.getElementById('c');out.width=W;out.height=H
 const g2=out.getContext('2d'),R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),gx=window.GL=R.getContext(),di=gx.getExtension('WEBGL_debug_renderer_info'),soft=/swiftshader|llvmpipe|basic render|software/i.test(gx.getParameter(di?di.UNMASKED_RENDERER_WEBGL:gx.RENDERER))
 window.soft=soft;// LIGHT 1 is for phones, 2 is for a phone that ran out of memory before
@@ -69,7 +70,11 @@ function showItems(s,i,t,tl){for(const k in things)things[k].visible=false;const
  return shown}
 const HITTER=new Set(['strike','dash','combo','kick','clash','beam','teleport','punch','spinkick','uppercut','slam','throw','cast'])
 let shots=[],made=0;// characters from the story get their own body; an unchanged one is used again
-window.setShots=(s,chars=[])=>{shots=s;for(const x of s)P.build(x.place);for(const k in mine){mine[k].g.visible=false;delete cast[k];if(mine[k].line!==chars.find(c=>c.name===k)?.line){toss(mine[k]);delete mine[k]}}for(const c of chars){const q=mine[c.name]??=Object.assign(man({...c.look,id:'own-'+(++made)}),{line:c.line});if(!q.g.parent)S.add(q.g);cast[c.name]=q}};const ease=x=>x*x*(3-2*x)
+// places and moves that came with this story
+let moves={},sets=[]
+window.setShots=(s,chars=[])=>{shots=s;const art=chars.art||{};moves=art.moves||{};for(const n of sets.splice(0)){S.remove(P[n]);P[n].traverse(o=>{o.geometry?.dispose();o.material?.dispose()});delete P[n]}
+ for(const x of s){const d=art.sets?.[x.place];if(!d){if(art.places?.[x.place])throw Error(`"${x.place}" is only drawn in 2D. Add look: flat, or give it a 3D set.`);P.build(x.place)}else if(!P[x.place]){S.add(P[x.place]=makeSet(d));P[x.place].visible=false;sets.push(x.place)}}
+ for(const k in mine){mine[k].g.visible=false;delete cast[k];if(mine[k].line!==chars.find(c=>c.name===k)?.line){toss(mine[k]);delete mine[k]}}for(const c of chars){const fresh=!mine[c.name],q=mine[c.name]??=Object.assign(man({...c.look,...art.cast?.[c.name]?.look,id:'own-'+(++made)}),{line:c.line});if(fresh&&art.cast?.[c.name])dress(q,art.cast[c.name].model);if(!q.g.parent)S.add(q.g);cast[c.name]=q}};const ease=x=>x*x*(3-2*x)
 function setup(s,i,t,u){const tl=t-s.t0,ev=events(s),acts=s.acts||[s.act],mvs=['run','walk','sneak'];let shake=0;for(const e of ev)if(tl>=e.t)shake+=(e.big?.55:.2)*Math.exp(-(tl-e.t)*(e.big?4.5:8));
 
  for(const k in P)P[k].visible=k===s.place;const inside=['room','basement','school','castle'].includes(s.place),tm=s.place==='moon'?'night':s.time,k=TIME[tm]||TIME.dusk,sk=sky(inside&&s.place!=='basement'?'day':tm),fx={};for(const f of s.fx){const [a,b]=f.split(':');fx[a]=b??true}
@@ -158,7 +163,7 @@ for(const k in nums)nums[k].visible=false
  const sh=(('flash' in fx||'monster' in fx)?.2*Math.max(.1,1-(t-s.t0)*1.5):0)+shake,lim={room:9.3,school:9,basement:8.5,castle:8.6,rooftop:15,arena:17}[s.place]||40;p[0]=Math.max(-lim,Math.min(lim,p[0]))+Math.sin(t*1.1)*.06
  cam.fov=fv;cam.updateProjectionMatrix();cam.position.set(p[0]+Math.sin(t*61)*sh,p[1]+Math.cos(t*53)*sh,p[2]);cam.lookAt(...l);cam.rotateZ(s.cam==='tilt'?.16:s.cam==='crash'?-.05:0);cam.updateMatrixWorld();fill.position.set(p[0]-2,p[1]+1.5,p[2]-1);fill.color.set(red?0xffc0c0:s.time==='blood'?0xffd8d0:s.time==='night'?0xdfe6ff:0xfff4e8);fill.intensity=s.time==='blood'?85:s.time==='night'?(cl?42:65):s.place==='basement'?60:26
  return {fx,ev,tl,acts,lead,vs}}
-window.frame=async t=>{await whole();let i=shots.findIndex(s=>t<s.t1);if(i<0)i=shots.length-1;const s=shots[i],u=Math.min(1,Math.max(0,(t-s.t0)/(s.t1-s.t0))),{fx,ev,tl,acts,lead,vs}=setup(s,i,t,u);R.render(S,cam);if(gx.isContextLost()){await new Promise(r=>setTimeout(r,50));return window.frame(t)}g2.drawImage(R.domElement,0,0,W,H)
+window.frame=async t=>{await whole();let i=shots.findIndex(s=>t<s.t1);if(i<0)i=shots.length-1;const s=shots[i],u=Math.min(1,Math.max(0,(t-s.t0)/(s.t1-s.t0))),{fx,ev,tl,acts,lead,vs}=setup(s,i,t,u);s.who.forEach((w,j)=>{const m=moves[acts[j]??s.act];if(m&&cast[w])play(cast[w],m,t-s.t0)});R.render(S,cam);if(gx.isContextLost()){await new Promise(r=>setTimeout(r,50));return window.frame(t)}g2.drawImage(R.domElement,0,0,W,H)
  const mag=marks.length||acts.includes('beam')||s.fx.some(f=>/^(spirit|eye|blink|giant|hand|slash|impact|speed|hollows|hands|shield|portal|lightning)/.test(f)),nite=['night','blood'].includes(s.time)
  const rush=(acts[0]==='dash'||acts[0]==='clash')&&tl<.4/rate(s)?1:acts[0]==='run'&&'speed' in fx?.5:0;if(rush){g2.save();g2.globalAlpha=.32*rush;const z=s.cam==='side'?0:1;for(let k=1;k<4;k++){const e=1+.035*k*z;g2.drawImage(out,W/2-W/2*e+(z?0:k*16),H*.45-H*.45*e,W*e,H*e)}g2.restore()}
  if(mag||nite){gs.filter='brightness(.82) contrast(2.6) saturate(1.5) blur(4px)';gs.drawImage(out,0,0,135,240);gs.filter='none';g2.save();g2.globalCompositeOperation='screen';g2.globalAlpha=nite?(mag?.5:.25):.2;g2.drawImage(small,0,0,W,H);g2.restore()}

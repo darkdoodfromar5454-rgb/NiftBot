@@ -1,5 +1,7 @@
 // A style is a writing brief plus the sound that goes with it. Add one here and it appears in Discord.
 export const STYLES = {
+  anything3d: { name: 'Anything, 3D (AI designs it)', invent: true, voice: 'classic', music: 'dark', brief: 'Follow the topic wherever it goes, in any genre. Invent the characters, places and moves it needs.' },
+  anything: { name: 'Anything, 2D cartoon (AI draws it)', invent: true, look: 'flat', voice: 'girl', music: 'happy', brief: 'Follow the topic wherever it goes, in any genre. Invent the characters, places and moves it needs.' },
   town: { name: 'In This Town', voice: 'rant', music: 'dark', brief: 'Open with "In this town," followed by one strange rule everybody obeys. The narrator is the one person the rule does not work on. Reveal what the rule hides.' },
   forget: { name: 'You forget everything when...', voice: 'rant', music: 'dark', brief: 'Open with "In this town, you forget everything when you turn..." or a fresh variation. The hero prepared a clue to remember. End with the clue paying off.' },
   horror: { name: 'Horror', voice: 'deep', music: 'dark', brief: 'Quiet dread that grows. One rule, one broken rule, one last line that makes the first line worse. No gore.' },

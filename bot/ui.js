@@ -61,7 +61,7 @@ function settings(c) {
 
 const drafts = new Map()
 function create(user) {
-  const d = drafts.get(user) || { channels: [], style: 'town' }
+  const d = drafts.get(user) || { channels: [], style: 'anything3d' }
   drafts.set(user, d)
   if (!db.channels.length) return screen(['## Create\nAdd a channel first.', row(button('channels', 'Channels'))])
   return screen([
@@ -132,7 +132,7 @@ export async function handle(i) {
     if (what === 'new') {
       const slot = freeSlot(a)
       if (!slot) return note('All 10 channels of this platform are in use.')
-      c = { id: crypto.randomUUID().slice(0, 8), platform: a, slot, mode: 'manual', approval: true, styles: ['town'], seconds: 40, perDay: 1, window: [12, 22], audience: '' }
+      c = { id: crypto.randomUUID().slice(0, 8), platform: a, slot, mode: 'manual', approval: true, styles: ['anything3d'], seconds: 40, perDay: 1, window: [12, 22], audience: '' }
       db.channels.push(c)
     }
     if (!c) return note('That channel is gone.')
@@ -154,7 +154,7 @@ export async function handle(i) {
   if (what === 'edit' && c) return i.showModal(modal(`edit:${a}`, 'Channel details', input('name', 'Name', c.name, false, true), input('audience', 'Audience and topics', c.audience), input('seconds', 'Video length, 20 to 90 seconds', c.seconds), input('perDay', 'Videos a day, 1 to 6', c.perDay), input('window', 'Hours, for example 12-22', c.window.join('-'))))
   if (what === 'idea') return i.showModal(modal('idea:x', 'Your idea', input('text', 'Idea, full story, or empty', '', true)))
   if (what === 'dch' || what === 'dstyle') {
-    const d = drafts.get(i.user.id) || { channels: [], style: 'town' }
+    const d = drafts.get(i.user.id) || { channels: [], style: 'anything3d' }
     if (what === 'dch') d.channels = i.values
     else d.style = v
     drafts.set(i.user.id, d)

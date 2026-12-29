@@ -49,6 +49,24 @@ assert.equal(asked.length, 3)
 globalThis.fetch = real
 delete process.env.GEMINI_API_KEY
 
+// invented things are designed in a second question, and a design with something missing is asked again
+const invent = `title: New
+---
+[place=moonfair time=night who=zed do=hover] A stranger floats over the fair.`
+const art = { cast: { zed: { draw: { head: '<circle cx="300" cy="300" r="120"/>' }, model: { head: [] } } }, places: { moonfair: '<rect width="1080" height="1920"/>' }, sets: { moonfair: { shapes: [] } }, moves: { hover: { keys: [{ all: [0, 1, 0] }] } } }
+for (const style of ['anything', 'anything3d']) {
+  const answers = [invent, '{"cast":{}}', JSON.stringify(art)]
+  process.env.GEMINI_API_KEY = 'test'
+  globalThis.fetch = async () => { const text = answers.shift(); return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) } }
+  const { story: whole } = await write(style, 'x')
+  assert.ok(whole.includes('=== art') && !answers.length)
+  globalThis.fetch = real
+  delete process.env.GEMINI_API_KEY
+}
+assert.throws(() => check(invent), /Unknown/)
+assert.throws(() => check(`${invent}\n=== art\n{broken`), /JSON/)
+assert.throws(() => check(`${story}\n=== art\n{"places":{"street":"<g/>"}}`), /built-in/)
+
 // click through the screens the way Discord would
 let shown, form
 const click = async (kind, extra) => {
@@ -90,6 +108,7 @@ if (process.argv.includes('render')) {
   const out = path.resolve(process.env.OUT_FILE || path.join(process.env.DATA_DIR, 'v.mp4'))
   console.log(await render(story, out), out)
   console.log(await render(`look: flat\n${story}`, out.replace(/\.mp4$/, '-2d.mp4')))
+  for (const look of ['look: flat\n', '']) console.log(await render(`${look}${invent}\n=== art\n${JSON.stringify(art)}`, out.replace(/\.mp4$/, '-new.mp4')))
 }
 console.log('all checks passed')
 process.exit(0)

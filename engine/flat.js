@@ -3,13 +3,38 @@
 import {Pen,bodyFront,headBlob,blobPts,INK} from './toon/toon.js'
 import {LOOK} from './people.js'
 import {captions} from './captions.js'
+import {at,PARTS} from './art.js'
 const {w:W=1080,h:H=1920}=window.STAGE||{},out=document.getElementById('c');out.width=W;out.height=H
 const g=out.getContext('2d'),P=new Pen(g),BUILDS={adult:[1.1,1.4],stout:[1.12,1.3],kid:[.78,.86]}
 await document.fonts.load('800 90px Poppins')
 const hex=n=>typeof n==='number'?'#'+n.toString(16).padStart(6,'0'):n
 const rnd=i=>{const x=Math.sin(i*91.7+3.1)*43758.5453;return x-Math.floor(x)}
-let shots=[],own={}
-window.setShots=(s,chars=[])=>{shots=s;own=Object.fromEntries(chars.map(c=>[c.name,c.look]))}
+let shots=[],own={},art={cast:{},places:{},moves:{}},drawn={},loading=Promise.resolve()
+// new art arrives as SVG and is turned into pictures once, before the first frame
+const picture=(inner,w,h)=>{const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(/^\s*<svg/i.test(inner)?inner:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`);return i}
+window.setShots=(s,chars=[])=>{shots=s;own=Object.fromEntries(chars.map(c=>[c.name,c.look]));art=chars.art||{cast:{},places:{},moves:{}};drawn={};for(const k in backs)delete backs[k]
+  const all=[],load=(name,svg,w,h)=>{const i=picture(String(svg),w,h);all.push(i.decode().catch(()=>{throw Error(`The drawing of ${name} is not valid SVG.`)}));return i}
+  for(const x of s)if(art.sets?.[x.place]&&!art.places[x.place])throw Error(`"${x.place}" is only built in 3D. Remove look: flat, or give it a 2D drawing.`)
+  for(const [n,v] of Object.entries(art.places))drawn[n]=load(n,v,W,H)
+  for(const [n,v] of Object.entries(art.cast))if(v.draw){const d=drawn['@'+n]={faces:{}};for(const p of PARTS)if(v.draw[p])d[p]=load(n+' '+p,v.draw[p],600,1000);for(const [f,x] of Object.entries(v.draw.faces||{}))d.faces[f]=load(n+' face '+f,x,600,1000)}
+  loading=Promise.all(all)}
+// parts are drawn on a 600x1000 sheet, feet at (300,975), and turn about these points
+const PIVOT={body:[300,700],head:[300,430],armL:[230,480],armR:[370,480],legL:[265,720],legR:[335,720]}
+function usual(act,part,t,talking){const w=Math.sin(t*9),side=part.endsWith('L')?1:-1
+  if((act==='walk'||act==='run')&&part.startsWith('leg'))return [w*24*side,0,0]
+  if((act==='walk'||act==='run')&&part.startsWith('arm'))return [-w*30*side,0,0]
+  if(['wave','cheer','raise','point','clap'].includes(act)&&part==='armR')return [-120+w*18,0,0]
+  if(act==='cheer'&&part==='armL')return [120-w*18,0,0]
+  if(part==='head')return [talking?Math.sin(t*7)*4:Math.sin(t*1.7)*1.5,0,talking?-Math.abs(w)*6:0]
+  return [0,0,part==='body'?Math.sin(t*2.4)*4:0]}
+function made(name,x,y,k,{act,mood,talking,face,t}){const d=drawn['@'+name],move=art.moves[act]
+  const want=FACES[mood]||FACES[act]||'neutral',mouth=talking&&Math.floor(t*9)%3,f=(mouth&&d.faces.talk)||d.faces[mood]||d.faces[want]||d.faces[want==='grin'||want==='laugh'?'happy':want]||d.faces.neutral
+  const all=move?at(move,'all',t):[0,0,['jump','cheer','dance','fly','float'].includes(act)?-Math.abs(Math.sin(t*5))*60:0]
+  g.save();g.translate(x,y);g.scale(k,k);disc(0,0,150,26,'rgba(20,8,30,.25)',0);g.translate(all[1],all[2]);g.rotate(all[0]*Math.PI/180);g.translate(-300,-975)
+  const b=move?at(move,'body',t):usual(act,'body',t)
+  for(const part of ['legL','legR','body','armL','head','armR']){if(!d[part])continue;const [r,dx,dy]=move?at(move,part,t):usual(act,part,t,talking),[px,py]=PIVOT[part]
+    g.save();if(part!=='body'&&!part.startsWith('leg'))g.translate(b[1],b[2]);g.translate(px+dx,py+dy);g.rotate(r*Math.PI/180);g.translate(-px,-py);g.drawImage(d[part],0,0,600,1000);if(part==='head'&&f)g.drawImage(f,0,0,600,1000);g.restore()}
+  g.restore()}
 
 export function outfit(L){
   return {skin:hex(L.skin),jacket:hex(L.top),pants:hex(L.legs),boots:L.shoe||'#2b2230',moustache:L.beard?hex(L.brow)||'#d9d9e0':undefined,
@@ -44,7 +69,7 @@ const PLACE={
   moon(){for(let i=0;i<70;i++)disc(rnd(i)*W,rnd(i+80)*GROUND,3,3,'#fff',0);disc(820,430,150,150,'#3f7fd0');rect(0,GROUND,W,600,'#b9b9c4');for(let i=0;i<9;i++)disc(rnd(i+3)*W,1420+rnd(i+7)*440,70+rnd(i)*60,26,'#9a9aa8',5)},
 }
 const backs={}
-function background(place,time){const id=place+time;if(!backs[id]){const lit=!['day','dream'].includes(time),[a,b]=place==='moon'?['#05060f','#151a33']:SKY[time]||SKY.day,v=g.createLinearGradient(0,0,0,GROUND);v.addColorStop(0,a);v.addColorStop(1,b);g.fillStyle=v;g.fillRect(0,0,W,H);(PLACE[place]||PLACE.street)(lit)
+function background(place,time){const id=place+time,given=drawn[place];if(!backs[id]){const lit=!['day','dream'].includes(time),[a,b]=place==='moon'?['#05060f','#151a33']:SKY[time]||SKY.day,v=g.createLinearGradient(0,0,0,GROUND);v.addColorStop(0,a);v.addColorStop(1,b);g.fillStyle=v;g.fillRect(0,0,W,H);if(given)g.drawImage(given,0,0,W,H);else(PLACE[place]||PLACE.street)(lit)
     if(DIM[time]){g.fillStyle=`rgba(12,8,40,${DIM[time]})`;g.fillRect(0,0,W,H)}
     const c=backs[id]=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(out,0,0)}
   return backs[id]}
@@ -53,6 +78,7 @@ function background(place,time){const id=place+time;if(!backs[id]){const lit=!['
 const FACES={laugh:'laugh',laughing:'laugh',happy:'grin',cheer:'grin',dance:'grin',clap:'grin',sad:'sad',cry:'sad',kneel:'sad',shock:'shock',fall:'shock',hit:'pained',struck:'pained',stagger:'pained',punch:'angry',strike:'angry',combo:'angry',angry:'angry',point:'stern',smug:'smile',shiver:'nervous',sneak:'nervous',sleep:'snore',neutral:'neutral'}
 function person(name,x,y,k,{act,mood,talking,face,t,i}){
   if(name==='monster')return beast(x,y,k,t)
+  if(drawn['@'+name])return made(name,x,y,k,{act,mood,talking,face,t})
   const L=own[name]||LOOK[name]||LOOK.leo,o=outfit(L),[torso,legs]=BUILDS[o.build],hb=headBlob(i+2,o.build==='kid'?122:118,face),HH=2*hb.b
   const walking=act==='walk'||act==='run',mode=walking?'march':act==='sit'?'sit':act==='fall'?'fall':'stand'
   let expr=FACES[mood]||FACES[act]||'smile';if(talking&&Math.floor(t*9)%3)expr=expr==='sad'||expr==='angry'?'shock':'talk'
@@ -72,7 +98,7 @@ function duck(x,y,k,t){g.save();g.translate(x,y-Math.abs(Math.sin(t*7))*22);g.sc
   disc(0,-70,120,80,'#ffd23f');disc(70,-175,68,64,'#ffd23f');poly([[125,-185],[200,-165],[125,-145]],'#f28c28');disc(92,-192,9,12,INK,0);poly([[-60,-90],[30,-85],[-35,-35]],'#f2b51f',5);g.restore()}
 
 const CLOSE=['close','closeside','eyes','fist','shoulder'],FAR=['wide','top','sky','crash','wall','behind','side']
-window.frame=async t=>{let i=shots.findIndex(s=>t<s.t1);if(i<0)i=shots.length-1;const s=shots[i],u=Math.min(1,Math.max(0,(t-s.t0)/(s.t1-s.t0)))
+window.frame=async t=>{await loading;let i=shots.findIndex(s=>t<s.t1);if(i<0)i=shots.length-1;const s=shots[i],u=Math.min(1,Math.max(0,(t-s.t0)/(s.t1-s.t0)))
   const fx=Object.fromEntries(s.fx.map(f=>[f.split(':')[0],f.split(':')[1]])),who=s.who.slice(0,3),n=who.length,sp=Math.max(0,who.indexOf(s.voice))
   const close=CLOSE.includes(s.cam),base=n===1?(FAR.includes(s.cam)?1.05:1.3):n===2?1.12:.88
   // the camera: a zoom around the speaker's head for close shots, a slow push or pull for the rest
