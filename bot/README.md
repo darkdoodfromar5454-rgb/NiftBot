@@ -4,11 +4,13 @@ A Discord bot that writes a story, renders it with the SpiritReels engine and wa
 Commands: `/panel`, `/create`, `/help`. The bot's name is whatever you call the Discord application.
 
 ## What works
-- Roblox-style videos, 1080x1920 H.264 + AAC, offline voices (English), in 8 story styles (`styles.js`)
+- Roblox-style videos, 1080x1920 H.264 + AAC, offline voices (English), in 114 story styles (`styles.js`)
 - Writing with Gemini, or paste a finished story (no key needed)
 - Up to 10 YouTube and 10 TikTok channels, manual or automatic, approve or reject in Discord
 - YouTube upload; TikTok draft upload to the account's inbox (or post by hand without keys)
 - Trend research for automatic channels (Gemini web search), a thumbnail for each video
+- Roblox players: type usernames or IDs in the /create form and their avatars are fetched and animated (up to 4)
+- Your face pack: copy the PNGs into `bot/assets/faces/` and expressions use them (that folder is never committed)
 - About 100 styles in 10 families (Roblox 3D, Stickman, Minecraft, Cartoon, Knowledge, Narrator, Comedy, UI and tech, More). Each is a writing brief with its own look and sound
 - Per channel: language, Gemini narrator voice, caption preset (pop, karaoke, box, none), visibility, quality, YouTube publish hour
 - "Anything" styles: the AI invents new characters, places and moves for each topic and draws them (2D, SVG) or builds them (3D, blocks). The design is data, never code, and is stored under `=== art` in the story

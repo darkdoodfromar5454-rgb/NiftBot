@@ -53,14 +53,17 @@ export function face(L,mood,mouth,blink){const id=[L.id,mood,mouth,blink].join()
  // Classic flat decal faces: bold dots, brows and a mouth that read from across the room.
  const laugh=mood==='laughing',scare=mood==='scared',smug=mood==='smug'||mood==='neutral'&&L.smirk,sh=mood==='shock'||mood==='surprised'||scare,an=mood==='angry',sa=mood==='sad',hp=mood==='happy'||laugh
  const line=(w,...p)=>{g.strokeStyle=ink;g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);g.quadraticCurveTo(p[2],p[3],p[4],p[5]);g.stroke()},dot=(x,y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
- for(const s of [-1,1]){const x=512+s*150,y=500
+ // the owner's face pack, when the renderer loaded it: the whole face at rest, its eyes while talking
+ const art=!blink&&window.FACEART?.[mood],rest=mouth==='shut';if(art){const h=rest?1:.56;g.drawImage(art,0,0,art.width,art.height*h,0,40,S,S*h)}
+ for(const s of art?[]:[-1,1]){const x=512+s*150,y=500
   if(blink||laugh)line(24,x-52,y+(laugh?18:0),x,y+(laugh?-42:30),x+52,y+(laugh?18:0))
   else{if(sh){dot(x,y,66,74,'#fff');g.strokeStyle=ink;g.lineWidth=14;g.stroke();dot(x,y,scare?17:28,scare?20:34,ink)}else{dot(x,y,40,an||smug?42:60,ink);dot(x+13,y-(an||smug?14:22),11,13,'#fff')}
    if(smug)line(18,x-58,y-36,x,y-44,x+58,y-36)
    if(L.lash)line(14,x+s*30,y-46,x+s*62,y-58,x+s*76,y-80)}
   g.save();g.strokeStyle=L.brow||ink;g.lineWidth=L.lash?20:28;g.beginPath();const i=x-s*66,o=x+s*66,by=y-(sh?128:104),[yi,yo]=an?[44,-22]:sa||scare?[-30,18]:smug&&s>0?[-28,-36]:[0,4];g.moveTo(i,by+yi);g.quadraticCurveTo(x,by+(yi+yo)/2-(an?0:18),o,by+yo);g.stroke();g.restore()}
  const y=706
- if(mouth==='shut'&&!laugh){if(sh&&!scare){dot(512,y+22,36,46,'#3d0e1c');g.strokeStyle=ink;g.lineWidth=14;g.stroke()}
+ if(art&&rest){}
+ else if(mouth==='shut'&&!laugh){if(sh&&!scare){dot(512,y+22,36,46,'#3d0e1c');g.strokeStyle=ink;g.lineWidth=14;g.stroke()}
   else if(scare){g.strokeStyle=ink;g.lineWidth=17;g.beginPath();g.moveTo(420,y+20);for(let i=1;i<=6;i++)g.lineTo(420+i*31,y+20+(i%2?-18:18));g.stroke()}
   else if(sa)line(22,424,y+54,512,y-26,600,y+54);else if(an)line(22,430,y+34,512,y-8,596,y+40);else if(smug)line(22,424,y+22,540,y+52,612,y-20);else line(22,512-(hp?122:92),y,512,y+(hp?108:72),512+(hp?122:92),y)}
  else{const o=mouth==='b'?.55:1,w=hp?118:78,m=new Path2D();m.moveTo(512-w,y-6);m.quadraticCurveTo(512,y+(sa||sh?-44:4),512+w,y-6);m.quadraticCurveTo(512+w*.8,y+138*o,512,y+142*o);m.quadraticCurveTo(512-w*.8,y+138*o,512-w,y-6);m.closePath();g.fillStyle='#4a0f1f';g.fill(m);g.save();g.clip(m);g.fillStyle='#fff';g.fillRect(380,y-60,264,70);dot(512,y+140*o,62,42*o,'#ef6a78');g.restore();g.strokeStyle=ink;g.lineWidth=14;g.stroke(m)}

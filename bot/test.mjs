@@ -97,7 +97,7 @@ await click('select', { customId: `styles:${id}`, values: ['stick', 'stickwar'] 
 assert.deepEqual(db.channels[0].styles, ['anything3d', 'stick', 'stickwar'])
 await click('select', { customId: 'dgroup', values: ['Knowledge'] })
 for (const k of ['captions', 'privacy', 'quality']) await click('button', { customId: `cycle:${id}:${k}` })
-assert.deepEqual([db.channels[0].captions, db.channels[0].privacy, db.channels[0].quality], ['karaoke', 'unlisted', 'high'])
+assert.deepEqual([db.channels[0].captions, db.channels[0].privacy, db.channels[0].quality], ['word', 'unlisted', 'high'])
 await click('button', { customId: `more:${id}` })
 await click('modal', { customId: `more:${id}`, ...fields({ language: 'Arabic', narrator: 'kore', hour: '18' }) })
 assert.deepEqual([db.channels[0].language, db.channels[0].narrator, db.channels[0].publishHour], ['Arabic', 'Kore', 18])
@@ -109,6 +109,22 @@ assert.ok(tts.wanted({ language: 'French' }) && !tts.wanted({ language: 'English
 assert.equal(tts.cast(['narrator', 'leo', 'girl'], 'Kore').narrator, 'Kore')
 
 assert.equal(check('---\n[place=room who=leo] مرحبا يا صديقي.').title, 'مرحبا يا صديقي.')
+
+// Roblox players become characters, and a pasted story gets them too
+const { players } = await import('./story.js')
+assert.deepEqual(players('Builder_Man, 156, leo').map(p => p.name), ['builderman', 'playerb', 'playerc'])
+assert.match((await write('town', story, undefined, { roblox: 'Builderman' })).story, /character: builderman roblox=Builderman/)
+const { cdn, materials, avatar } = await import('./roblox.js')
+assert.match(cdn('a'.repeat(32)), /^https:\/\/t7\.rbxcdn\.com\/a+$/)
+assert.throws(() => cdn('../x'), /unexpected/)
+assert.equal(materials('newmtl a\nmap_Kd abc\nmap_d abc').a.cut, true)
+
+const { roblox } = await import('./fake-avatar.mjs')
+const offline = globalThis.fetch
+globalThis.fetch = roblox(() => Buffer.from('png'))
+const got = await avatar('Builderman')
+assert.ok(got.obj.includes('g Player7') && got.skin === '#f5cd30' && got.materials.m1.map.startsWith('data:image/png') && got.front[1] < 0)
+globalThis.fetch = offline
 
 // a job goes through the queue, waits for approval, then publishes once
 const posted = []
@@ -131,6 +147,12 @@ if (process.argv.includes('render')) {
   console.log(await render(story, out), out)
   console.log(await render(`look: flat\n${story}`, out.replace(/\.mp4$/, '-2d.mp4')))
   for (const look of ['look: flat\n', '']) console.log(await render(`${look}${invent}\n=== art\n${JSON.stringify(art)}`, out.replace(/\.mp4$/, '-new.mp4')))
+  // an imported avatar, at a party, with a sign
+  const red = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=0x2255cc:s=64x64', '-frames:v', '1', '-f', 'image2', '-c:v', 'png', 'pipe:1'])
+  globalThis.fetch = roblox(() => red)
+  const sign = { sets: { yard: { shapes: [{ shape: 'text', text: 'SUMMER PARTY', size: [9, 2], at: [0, 7, -9], back: '#ffd23f', color: '#3a2a6a' }] } } }
+  console.log(await render(`title: P\nmusic: none\ncaptions: word\ncharacter: builderman roblox=Builderman\n---\n[place=yard time=night who=builderman,leo fx=party cam=wide do=wave mood=happy] Party time for everybody here.\n=== art\n${JSON.stringify(sign)}`, out.replace(/\.mp4$/, '-party.mp4')))
+  globalThis.fetch = offline
   // Gemini voices, faked with a tone, with Arabic words and each caption preset
   const tone = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=1', '-f', 'wav', 'pipe:1']).toString('base64')
   process.env.GEMINI_API_KEY = 'test'

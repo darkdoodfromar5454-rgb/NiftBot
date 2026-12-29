@@ -19,8 +19,8 @@ export const channel = id => db.channels.find(c => c.id === id)
 const running = new Map()
 let busy = false
 
-export function add({ channels, style, idea = '', auto = false, replyTo }) {
-  const j = { id: crypto.randomUUID().slice(0, 8), channels, style, idea, auto, replyTo, status: 'queued', progress: 0, created: Date.now() }
+export function add({ channels, style, idea = '', roblox = '', auto = false, replyTo }) {
+  const j = { id: crypto.randomUUID().slice(0, 8), channels, style, idea, roblox, auto, replyTo, status: 'queued', progress: 0, created: Date.now() }
   db.jobs.push(j)
   // old finished jobs are dropped from the list; their video files stay in data/out
   if (db.jobs.length > 200) db.jobs = db.jobs.filter((x, i) => i >= db.jobs.length - 200 || ['queued', 'approval'].includes(x.status))
@@ -58,7 +58,7 @@ async function one(j) {
     save()
     const c = channel(j.channels[0])
     // a retry keeps the story it already has
-    if (!j.story) Object.assign(j, await tools.write(j.style, j.idea, c, { research: j.auto }))
+    if (!j.story) Object.assign(j, await tools.write(j.style, j.idea, c, { research: j.auto, roblox: j.roblox }))
     alive()
     j.status = 'rendering'
     save()

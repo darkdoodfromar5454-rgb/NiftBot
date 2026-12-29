@@ -3,3 +3,4 @@ node_modules
 bot/data
 bot/.env
 bot/node_modules
+bot/assets

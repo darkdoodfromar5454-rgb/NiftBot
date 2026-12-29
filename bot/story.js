@@ -1,6 +1,7 @@
 // Asks Gemini for a story in the engine's own format and only accepts what the engine can read.
 import { readStory, direct, PLACES, TIMES, ACTIONS, CAMERAS, CAST, FX, MUSIC } from '../engine/director.js'
 import { STYLES } from './styles.js'
+import { splitArt } from '../engine/art.js'
 import { DRAW_2D, BUILD_3D } from './artguide.js'
 
 export function check(text) {
@@ -34,8 +35,9 @@ export function invented(story) {
 }
 
 // The second question: draw (2D) or build (3D) everything the story invented.
-async function design(key, style, story) {
+async function design(key, style, story, cast) {
   const need = invented(story), flat = STYLES[style].look === 'flat'
+  need.cast = need.cast.filter(n => !cast.some(c => c.name === n))
   if (!Object.values(need).some(x => x.length)) return ''
   const ask = `${flat ? DRAW_2D : BUILD_3D}
 
@@ -51,7 +53,7 @@ Design exactly these, with these names as keys. Characters: ${need.cast.join(', 
       const missing = [...need.cast.filter(n => !art.cast?.[n]?.[flat ? 'draw' : 'model']), ...need.places.filter(n => !art[flat ? 'places' : 'sets']?.[n]), ...need.moves.filter(n => !art.moves?.[n])]
       if (missing.length) throw Error(`no design for ${missing.join(', ')}`)
       const block = `\n=== art\n${JSON.stringify(art)}`
-      check(story + block)
+      check([story, ...cast.map(c => c.line)].join('\n') + block)
       return block
     } catch (e) {
       problem = e.message
@@ -60,14 +62,26 @@ Design exactly these, with these names as keys. Characters: ${need.cast.join(', 
   throw Error(`Gemini did not return usable art: ${problem}`)
 }
 
-export const prompt = (style, idea, channel) => {
+// Roblox usernames become characters; the story may only use letters in a name
+export function players(text = '') {
+  const taken = new Set([...CAST, 'spirit'])
+  return String(text).split(/[\s,]+/).filter(x => /^\w{1,20}$/.test(x)).slice(0, 4).map((who, i) => {
+    let name = who.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12)
+    if (name.length < 2 || taken.has(name)) name = `player${'abcd'[i]}`
+    taken.add(name)
+    return { name, who, line: `character: ${name} roblox=${who}` }
+  })
+}
+
+export const prompt = (style, idea, channel, cast = []) => {
   const s = STYLES[style]
   return `Write an original ${channel?.seconds || 40} second story for a vertical video with block characters.
 Style: ${s.name}. ${s.brief}
 Audience: ${channel?.audience || 'general, safe for teenagers'}. Language: ${channel?.language || 'English'}. Titles, captions and everything in quotes are in that language; directions, names and keys stay in English.
-Topic or idea: ${idea || 'invent a new one; do not reuse common plots'}
+Topic or idea: ${idea || 'invent a new one; do not reuse common plots'}${cast.length ? `\nThe stars are these players, use these names in who= and says=: ${cast.map(c => c.name).join(', ')}. Do not design or describe them.` : ''}
 
-Rules: the first line is a hook under 12 words. Short simple sentences. 12 to 20 lines. A new shot or camera on most lines. Original characters only, nothing from games, anime or films. End on a payoff or a question.
+Rules: the first line is a hook under 12 words. Change the camera on every line, use cam=close for reactions and set mood= on most lines so faces act. For party scenes add fx=party. Short simple sentences. 12 to 20 lines. A new shot or camera on most lines. Original characters only, nothing from games, anime or films. End on a payoff or a question.
+Make it feel like a hit short: the hook starts in the middle of the action, something new is shown or revealed every 3 seconds, characters react with their faces before anyone explains, and the last line sends the viewer back to the first one. Give places real props and one readable sign or screen with 1 to 3 words.
 
 Every line starts with directions in square brackets. Speech goes in "quotes" and needs says=NAME. A line without words needs hold=1.5.
 ${s.invent ? INVENT : 'Only these words:'}
@@ -76,14 +90,14 @@ time: ${TIMES.join(', ')}
 who: ${CAST.join(', ')} (1 to 3, comma separated)
 do: ${ACTIONS.join(', ')}
 mood: neutral, happy, laughing, sad, angry, shock, surprised, scared, smug
-fx: none, calm, drop, rain, flash, door, eye, blink, slash, impact, versus, crowd, monster, duck, dog
+fx: none, calm, drop, rain, flash, door, eye, blink, slash, impact, versus, crowd, monster, duck, dog, party
 cam: ${CAMERAS.join(', ')}
 music: ${MUSIC.join(', ')}
 
 Reply with the story only, in this format:
 title: ...
 voice: ${s.voice}
-music: ${s.music}${s.look ? `\nlook: ${s.look}` : ''}
+music: ${s.music}${s.look ? `\nlook: ${s.look}` : ''}${s.captions ? `\ncaptions: ${s.captions}` : ''}
 caption: one sentence and 3 hashtags
 ---
 [place=street time=night who=leo do=walk fx=calm cam=wide] Every night, a red door appears.`
@@ -105,20 +119,31 @@ async function gemini(key, text, extra = {}, timeout = 90000) {
 export const trend = (key, style, channel) =>
   gemini(key, `Search for what is popular right now in short videos like "${STYLES[style].name}" for this audience: ${channel?.audience || 'teenagers'}. Think about why it works. Then reply with ONE original story idea in two sentences. Do not copy any existing video, script or character.`, { tools: [{ google_search: {} }] })
 
-export async function write(style, idea, channel, { research = false } = {}) {
+export async function write(style, idea, channel, { research = false, roblox = '' } = {}) {
+  const cast = players(roblox)
   // An idea that already is a story is used as it is, so no AI key is needed.
-  if (/^---\s*$/m.test(idea || '')) return { story: idea, ...check(idea) }
+  if (/^---\s*$/m.test(idea || '')) {
+    const [head, art] = splitArt(idea)
+    const whole = [head, ...cast.map(c => c.line)].join('\n') + (art && `\n=== art\n${art}`)
+    return { story: whole, ...check(whole) }
+  }
   const key = process.env.GEMINI_API_KEY
   if (!key) throw Error('Set GEMINI_API_KEY, or paste a finished story with a --- line.')
   if (research && !idea) idea = await trend(key, style, channel).catch(e => (console.warn('No trend research:', e.message), ''))
   let problem = ''
   for (let tries = 0; tries < 3; tries++) {
-    const text = await gemini(key, prompt(style, idea, channel) + (problem && `\n\nYour last answer was rejected: ${problem}. Fix it.`))
+    const text = await gemini(key, prompt(style, idea, channel, cast) + (problem && `\n\nYour last answer was rejected: ${problem}. Fix it.`))
     let story = text.replace(/^\s*```\w*\s*$/gm, '').replace(/^look:.*\n/m, '').trim()
     // the style decides the look, whatever the model wrote back
     if (STYLES[style].look) story = `look: ${STYLES[style].look}\n${story}`
+    // the style's captions apply unless the channel picked its own
+    story = story.replace(/^captions:.*\n/m, '')
+    if (STYLES[style].captions && !channel?.captions) story = `captions: ${STYLES[style].captions}\n${story}`
     try {
-      if (STYLES[style].invent) story += await design(key, style, story)
+      // imported players are 3D models, so their videos use the 3D engine
+      if (cast.length) story = story.replace(/^look: *flat\n/m, '')
+      const block = STYLES[style].invent ? await design(key, cast.length && STYLES[style].look === 'flat' ? 'anything3d' : style, story, cast) : ''
+      story = [story, ...cast.map(c => c.line)].join('\n') + block
       return { story, ...check(story) }
     } catch (e) {
       problem = e.message

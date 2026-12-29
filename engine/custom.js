@@ -10,7 +10,7 @@ export const EXTRAS=['none','glasses','beard','lashes','blush','freckles','scar'
 export const BADGES=['none','star','heart','bolt','moon','flame','drop']
 export const PANTS=['plain','jeans','shorts'],SLEEVES=['long','short']
 export const MOST=4
-export const FIELDS=['skin','hair','tips','style','eyes','wear','top','legs','shoes','accent','badge','pants','sleeves','hat','size','voice','extra','as']
+export const FIELDS=['skin','hair','tips','style','eyes','wear','top','legs','shoes','accent','badge','pants','sleeves','hat','size','voice','extra','as','roblox']
 export function readCharacter(text,taken=[],roles=[]){
   const [raw='',...parts]=text.trim().toLowerCase().split(/\s+/),name=raw.replace(/[,;]$/,''),bad=m=>{throw Error(`Character "${name}": ${m}`)}
   if(!/^[a-z]{2,12}$/.test(name))throw Error('A character needs a one-word name with 2 to 12 letters, for example: character: tim hair=brown top=orange')
@@ -21,5 +21,5 @@ export function readCharacter(text,taken=[],roles=[]){
   const extra=(v.extra||'none').split(',').filter(Boolean);for(const x of extra)if(!EXTRAS.includes(x))bad(`unknown extra "${x}". Use ${EXTRAS.join(', ')}.`)
   if(v.as&&!roles.includes(v.as))bad(`"as" is the person they replace in the story. Use ${roles.join(', ')}.`)
   const style=pick('style','messy',STYLES),hat=pick('hat','none',HATS),has=x=>extra.includes(x)?1:0,top=color('top','blue'),accent=v.accent?color('accent'):'',logo=pick('badge','none',BADGES),pants=pick('pants','plain',PANTS)
-  return {name,as:v.as||'',sid:VOICE_NAMES[pick('voice','boy',Object.keys(VOICE_NAMES))],look:{id:'own-'+name,letter:name[0].toUpperCase(),skin:parseInt(color('skin','peach',SKINS).slice(1),16),eye:color('eyes','blue'),hair:color('hair','brown'),...(v.tips?{hair2:color('tips')}:{}),style:style==='none'?'short':style,bald:style==='none',
+  return {name,as:v.as||'',sid:VOICE_NAMES[pick('voice','boy',Object.keys(VOICE_NAMES))],look:{...(v.roblox?{roblox:v.roblox}:{}),id:'own-'+name,letter:name[0].toUpperCase(),skin:parseInt(color('skin','peach',SKINS).slice(1),16),eye:color('eyes','blue'),hair:color('hair','brown'),...(v.tips?{hair2:color('tips')}:{}),style:style==='none'?'short':style,bald:style==='none',
     wear:pick('wear','hoodie',WEARS),top,trim:accent||'#f2f2f6',...(accent?{accent}:{}),...(logo!=='none'?{logo}:{}),legs:color('legs','navy'),jeans:pants==='jeans'?1:0,shorts:pants==='shorts'?1:0,short:pick('sleeves','long',SLEEVES)==='short'?1:0,...(v.shoes?{shoe:color('shoes')}:{}),...(hat!=='none'?{hat,hatc:accent||top}:{}),glasses:has('glasses'),beard:has('beard'),lash:has('lashes'),blush:has('blush'),freckles:has('freckles'),scar:has('scar'),smirk:has('smirk'),veil:has('mask'),headphones:has('headphones'),antennas:has('antennas'),horns:has('horns'),ears:has('ears'),crown:has('crown'),halo:has('halo'),cape:has('cape'),wings:has('wings'),tail:has('tail'),scarf:has('scarf'),backpack:has('backpack'),s:SIZES[pick('size','normal',Object.keys(SIZES))]}}}

@@ -34,7 +34,7 @@ const styleOptions = (group, chosen) => Object.entries(STYLES).filter(([, s]) =>
 const groupOptions = chosen => [...new Set(Object.values(STYLES).map(s => s.group))].map(g => ({ label: g, value: g, default: g === chosen }))
 // which style family a channel's settings screen is showing
 const shown = new Map()
-export const CYCLES = { captions: ['pop', 'karaoke', 'box', 'none'], privacy: ['private', 'unlisted', 'public'], quality: ['standard', 'high'] }
+export const CYCLES = { captions: ['pop', 'word', 'karaoke', 'box', 'none'], privacy: ['private', 'unlisted', 'public'], quality: ['standard', 'high'] }
 
 export function panel() {
   const connected = db.channels.map(c => `• ${clean(c.name)} (${platform(c)}${Q.connected(c) ? '' : ', post by hand'})`)
@@ -136,7 +136,7 @@ export async function handle(i) {
       const d = drafts.get(i.user.id)
       const to = d?.channels.filter(Q.channel) || []
       if (!to.length) return note('Pick at least one channel first.')
-      const j = Q.add({ channels: to, style: d.style, idea: f('text'), replyTo: i.channelId })
+      const j = Q.add({ channels: to, style: d.style, idea: f('text'), roblox: f('roblox'), replyTo: i.channelId })
       return note(`Job \`${j.id}\` started. The video is posted in this channel when it is ready.`)
     }
     let c = Q.channel(a)
@@ -171,7 +171,7 @@ export async function handle(i) {
   if (what === 'new') return i.showModal(modal(`new:${a}`, 'Add channel', input('name', 'Channel name', '', false, true)))
   if (what === 'edit' && c) return i.showModal(modal(`edit:${a}`, 'Channel details', input('name', 'Name', c.name, false, true), input('audience', 'Audience and topics', c.audience), input('seconds', 'Video length, 20 to 90 seconds', c.seconds), input('perDay', 'Videos a day, 1 to 6', c.perDay), input('window', 'Hours, for example 12-22', c.window.join('-'))))
   if (what === 'more' && c) return i.showModal(modal(`more:${a}`, 'Language and publishing', input('language', 'Language, for example Arabic', c.language), input('narrator', 'Gemini narrator, empty = built-in', c.narrator), input('hour', 'YouTube publish hour 0-23, empty = now', Number.isInteger(c.publishHour) ? String(c.publishHour) : '')))
-  if (what === 'idea') return i.showModal(modal('idea:x', 'Your idea', input('text', 'Idea, full story, or empty', '', true)))
+  if (what === 'idea') return i.showModal(modal('idea:x', 'Your idea', input('text', 'Idea, full story, or empty', '', true), input('roblox', 'Roblox players to star, names or IDs', '')))
   if (what === 'dch' || what === 'dstyle' || what === 'dgroup') {
     const d = draft(i.user.id)
     if (what === 'dch') d.channels = i.values
@@ -187,7 +187,7 @@ export async function handle(i) {
     const j = Q.job(a)
     if (!j) return note('That job is gone.')
     if (what === 'again') {
-      Q.add({ channels: j.channels, style: j.style, idea: /^---\s*$/m.test(j.idea) ? '' : j.idea, replyTo: i.channelId })
+      Q.add({ channels: j.channels, style: j.style, roblox: j.roblox, idea: /^---\s*$/m.test(j.idea) ? '' : j.idea, replyTo: i.channelId })
       return note('Making another one.')
     }
     if (j.status !== 'approval') return note(`This video is already ${j.status}.`)

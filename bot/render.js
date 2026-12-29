@@ -5,6 +5,9 @@ import { promisify } from 'node:util'
 import { chromium } from 'playwright'
 import { serve } from '../test/serve.mjs'
 import { wanted, speakAll } from './tts.js'
+import { avatar } from './roblox.js'
+import { faces } from './faces.js'
+import { readStory } from '../engine/director.js'
 
 const run = promisify(execFile)
 const BIG = { maxBuffer: 2e7 }
@@ -12,6 +15,10 @@ const BIG = { maxBuffer: 2e7 }
 export async function render(story, file, { signal, onProgress = () => {}, channel } = {}) {
   if (channel?.captions && !/^captions:/m.test(story)) story = `captions: ${channel.captions}\n${/^---\s*$/m.test(story) ? '' : '---\n'}${story}`
   const voices = wanted(channel) ? await speakAll(story, channel, signal) : []
+  const avatars = {}
+  for (const who of new Set(readStory(story).chars.map(c => c.look.roblox).filter(Boolean))) avatars[who] = await avatar(who)
+  // warmer, punchier colour for the 3D looks
+  const grade = /^look: *flat/m.test(story) ? [] : ['-vf', 'eq=saturation=1.16:contrast=1.07']
   const server = await serve(0)
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
   const stop = () => browser.close()
@@ -26,16 +33,20 @@ export async function render(story, file, { signal, onProgress = () => {}, chann
     await page.exposeFunction('progress', onProgress)
     await page.goto(base)
     await page.waitForFunction('window.pageReady')
-    const data = await page.evaluate(async ([text, voices]) => {
+    const data = await page.evaluate(async ([text, voices, avatars, faces]) => {
+      const load = async src => { const i = new Image(); i.src = src; await i.decode(); return i }
+      for (const a of Object.values(avatars)) for (const m of Object.values(a.materials)) if (m.map) m.map = await load(m.map)
+      window.AVATARS = avatars
+      window.FACEART = Object.fromEntries(await Promise.all(Object.entries(faces).map(async ([mood, src]) => [mood, await load(src)])))
       const mine = voices.map(v => new Float32Array(Uint8Array.from(atob(v), c => c.charCodeAt(0)).buffer))
       const maker = await import('/maker.js')
       let last = -1
       const video = await maker.make(text, { mine, on: (step, x) => { const p = Math.floor((x || 0) * 10); if (step === 'picture' && p !== last) progress((last = p) * 10) } })
       return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(video.blob) })
-    }, [story, voices])
+    }, [story, voices, avatars, faces()])
     fs.writeFileSync(raw, Buffer.from(data, 'base64'))
     // every platform takes H.264 + AAC, whatever this browser was able to encode
-    await run('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-preset', 'medium', '-crf', channel?.quality === 'high' ? '16' : '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', file], { ...BIG, signal })
+    await run('ffmpeg', ['-v', 'error', '-y', '-i', raw, ...grade, '-c:v', 'libx264', '-preset', 'medium', '-crf', channel?.quality === 'high' ? '16' : '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', file], { ...BIG, signal })
     const info = await inspect(file)
     info.thumb = file.replace(/\.mp4$/, '.jpg')
     await run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.min(1, info.seconds / 2)), '-i', file, '-frames:v', '1', '-q:v', '3', info.thumb])

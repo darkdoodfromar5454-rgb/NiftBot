@@ -11,9 +11,15 @@ group('Anything', {}, [
 ])
 
 group('Roblox 3D', {}, [
-  ['town', 'In This Town', 'Open with "In this town," followed by one strange rule everybody obeys. The narrator discovers why the rule exists.', { voice: 'rant' }],
+  ['town', 'In This Town', 'Open with "In this town," and one strange rule everybody obeys. Show the rule in action, then the narrator breaks it or finds out why it exists. Put the rule on a sign or screen in one scene.', { voice: 'rant' }],
+  ['leftout', 'Everyone but me', 'Open with "In this town, everyone ... except me." Three quick scenes of the hero left out, a secret skill practised alone, then a public moment where everyone sees it. End on the face of the one who doubted most.', { voice: 'girl', music: 'happy', captions: 'word' }],
   ['childhood', 'Childhood story', 'A first person memory from childhood that turns out to mean something else.', { voice: 'girl', music: 'happy' }],
-  ['forget', 'You forget everything when...', 'Open with "In this town, you forget everything when you turn..." and an age. Follow one character who remembers.', { voice: 'rant' }],
+  ['forget', 'You forget everything when...', 'Open with "In this town, you forget everything when you turn..." and an age. Count down to the birthday: the cake, a clock near midnight, a note written where it cannot be lost, one thing the hero refuses to forget. The last line shows whether it worked.', { voice: 'rant' }],
+  ['countdown', 'Midnight countdown', 'Something happens at midnight. Every scene is a later time, shown on a clock or sign, and the hero gets closer to stopping it.'],
+  ['showdown', 'Big game showdown', 'A school or town match on a court or field with a crowd and a scoreboard. The underdog is one point behind. Low hero shots, reaction close-ups, one impossible last move.', { voice: 'rant', music: 'happy', captions: 'word' }],
+  ['party', 'Party gone wrong', 'A party with banners and balloons (fx=party) where one guest is not who they say. Plant one odd detail early.', { voice: 'girl', music: 'funny' }],
+  ['talent', 'Secret talent', 'Everyone laughs at the hero until the talent show. Build the silence before the reveal, then three shocked faces.', { music: 'happy', captions: 'word' }],
+  ['loop', 'Same day again', 'The hero relives one day. Repeat one exact line three times, each time with one thing changed, until the loop breaks.'],
   ['pov', 'POV story', 'Start with "POV:" and put the viewer inside one tense or funny situation.'],
   ['school', 'School story', 'A school day where one odd thing happens to the hero in front of everyone.', { voice: 'girl', music: 'happy' }],
   ['family', 'Family drama', 'An unfair moment at home, the hero is underestimated, a warm or sharp payoff.', { voice: 'girl', music: 'happy' }],
