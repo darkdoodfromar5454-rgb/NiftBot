@@ -17,5 +17,7 @@ export const STYLES = {
   confession: { name: 'Fictional confession', voice: 'girl', music: 'dark', brief: 'A first person fictional confession with a moral knot. Never claim it really happened.' },
   troll: { name: 'NPC trolling', voice: 'rant', music: 'funny', brief: 'Someone who only repeats game-like lines drives another person up the wall, then the tables turn.' },
   toon: { name: 'Cartoon story', look: 'cartoon', voice: 'girl', music: 'happy', brief: 'A warm or surreal cartoon skit with a big visual surprise in the middle and a gentle twist at the end.' },
+  flat: { name: '2D cartoon skit', look: 'flat', voice: 'girl', music: 'happy', brief: 'A short comedy between two or three characters. Mostly spoken lines, big reactions, a clear punchline.' },
+  flatfacts: { name: '2D cartoon explainer', look: 'flat', voice: 'classic', music: 'happy', brief: 'One true, well established fact acted out as a small cartoon scene. Only state facts you are sure of.' },
   funny: { name: 'Funny skit', voice: 'rant', music: 'funny', brief: 'An absurd first line, it escalates twice, the last line loops back to the first.' },
 }

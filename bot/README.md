@@ -9,6 +9,7 @@ Commands: `/panel`, `/create`, `/help`. The bot's name is whatever you call the 
 - Up to 10 YouTube and 10 TikTok channels, manual or automatic, approve or reject in Discord
 - YouTube upload; TikTok draft upload to the account's inbox (or post by hand without keys)
 - Trend research for automatic channels (Gemini web search), a thumbnail for each video
+- A 2D cartoon engine (`look: flat`), built on your cartoon-short-kit characters
 - Stickman, block-world and 3D cartoon looks; a duck and a furry monster (`fx=duck`, `fx=monster`)
 
 ## Not built

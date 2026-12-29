@@ -89,6 +89,7 @@ if (process.argv.includes('render')) {
   const { render } = await import('./render.js')
   const out = path.resolve(process.env.OUT_FILE || path.join(process.env.DATA_DIR, 'v.mp4'))
   console.log(await render(story, out), out)
+  console.log(await render(`look: flat\n${story}`, out.replace(/\.mp4$/, '-2d.mp4')))
 }
 console.log('all checks passed')
 process.exit(0)
